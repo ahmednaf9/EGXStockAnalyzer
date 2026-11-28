@@ -1194,6 +1194,25 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text("التاريخ: ${pattern.date}", color = Muted, fontSize = 11.sp)
+                                Spacer(Modifier.height(8.dp))
+                                Text("المعنى ببساطة", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    candlestickPatternBeginnerMeaning(pattern.name),
+                                    color = Muted, fontSize = 11.sp, lineHeight = 17.sp
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text("ماذا ننتظر؟", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    pattern.confirmation,
+                                    color = when {
+                                        pattern.confirmation.startsWith("تأكدت") ||
+                                            pattern.confirmation.startsWith("تحول إلى إشارة إيجابية") -> Green
+                                        pattern.confirmation.startsWith("أُبطلت") ||
+                                            pattern.confirmation.startsWith("تحول إلى إشارة سلبية") -> Red
+                                        else -> Amber
+                                    },
+                                    fontSize = 11.sp, lineHeight = 17.sp
+                                )
                                 Spacer(Modifier.height(7.dp))
                                 PatternPriceChart(candles.takeLast(16), pattern)
                                 Spacer(Modifier.height(7.dp))
@@ -1302,6 +1321,15 @@ private fun aggregateCandles(input: List<Candle>, period: String): List<Candle> 
     }
 }
 
+
+private fun candlestickPatternBeginnerMeaning(name: String): String = when (name) {
+    "دوجي" -> "الافتتاح والإغلاق متقاربان؛ وهذا يعني أن السوق متردد ولم يحسم اتجاهه بعد."
+    "مطرقة محتملة" -> "ظل الشمعة السفلي طويل؛ وقد يعني أن المشترين حاولوا رفع السعر بعد هبوطه."
+    "شهاب محتمل" -> "ظل الشمعة العلوي طويل؛ وقد يعني أن البائعين ضغطوا على السعر بعد ارتفاعه."
+    "ابتلاع شرائي" -> "شمعة صاعدة غطّت جسم الشمعة الهابطة السابقة؛ وقد يدل ذلك على زيادة قوة المشترين."
+    "ابتلاع بيعي" -> "شمعة هابطة غطّت جسم الشمعة الصاعدة السابقة؛ وقد يدل ذلك على زيادة قوة البائعين."
+    else -> "يرصد البرنامج هذا النموذج، لكن دلالته تحتاج إلى متابعة حركة السعر التالية."
+}
 
 private fun candlestickPatternBilingualName(name: String): String {
     val english = when (name) {
