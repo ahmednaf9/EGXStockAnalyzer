@@ -1174,11 +1174,6 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text(
-                            "يعرض هذا القسم نماذج الشموع التي رُصدت خلال آخر 10 جلسات، ويتحقق مما إذا كان إغلاق الجلسة التالية قد أكد كل نموذج.",
-                            color = Muted, fontSize = 11.sp, lineHeight = 17.sp
-                        )
-                        Spacer(Modifier.height(9.dp))
                         if (a.recentPatterns.isEmpty()) {
                             Text(
                                 "لم يتم رصد نماذج شموع أساسية واضحة خلال آخر 10 جلسات.",
@@ -1187,107 +1182,44 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                         } else {
                             a.recentPatterns.forEachIndexed { index, pattern ->
                                 if (index > 0) {
-                                    Spacer(Modifier.height(8.dp))
+                                    Spacer(Modifier.height(10.dp))
                                     Divider(color = Page)
-                                    Spacer(Modifier.height(8.dp))
+                                    Spacer(Modifier.height(10.dp))
                                 }
-                                val patternColor = when (pattern.direction) {
-                                    "إيجابي" -> Green
-                                    "سلبي" -> Red
-                                    else -> Amber
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        pattern.name,
-                                        Modifier.weight(1f),
-                                        color = patternColor,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(pattern.direction, color = patternColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
+                                Text(
+                                    candlestickPatternBilingualName(pattern.name),
+                                    color = Navy,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 Spacer(Modifier.height(3.dp))
                                 Text("التاريخ: ${pattern.date}", color = Muted, fontSize = 11.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text(pattern.explanation, color = Navy, fontSize = 11.sp, lineHeight = 17.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    pattern.confirmation,
-                                    color = if (pattern.confirmation.startsWith("تأكدت") || pattern.confirmation.startsWith("تحول إلى")) Green
-                                    else if (pattern.confirmation.startsWith("أُبطلت")) Red else Amber,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 17.sp
-                                )
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(7.dp))
                                 PatternPriceChart(candles.takeLast(16), pattern)
                                 Spacer(Modifier.height(7.dp))
-                                Text(
-                                    "قمة النموذج: ${money(pattern.patternHigh)}   •   قاع النموذج: ${money(pattern.patternLow)}",
-                                    color = Muted, fontSize = 10.sp
-                                )
-                                if (pattern.confirmationDate != null && pattern.confirmationPrice != null) {
-                                    Text(
-                                        "إغلاق التأكيد (${pattern.confirmationDate}): ${money(pattern.confirmationPrice)}",
-                                        color = Green, fontSize = 10.sp, fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                if (pattern.entryPrice != null && pattern.stopPrice != null) {
-                                    Text(
-                                        "مستوى التفعيل: ${money(pattern.entryPrice)}   •   وقف/إبطال: ${money(pattern.stopPrice)}",
-                                        color = Navy, fontSize = 10.sp
-                                    )
-                                }
                                 if (pattern.targets.isNotEmpty()) {
-                                    Text(
-                                        "المستهدفات النظرية: م1 ${money(pattern.targets[0])}   •   م2 ${money(pattern.targets[1])}   •   م3 ${money(pattern.targets[2])}",
-                                        color = if (pattern.direction == "إيجابي") Green else Red,
-                                        fontSize = 10.sp, lineHeight = 16.sp
-                                    )
+                                    pattern.targets.forEachIndexed { targetIndex, target ->
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("المستهدف ${targetIndex + 1}", color = Muted, fontSize = 11.sp)
+                                            Text(money(target), color = if (pattern.direction == "إيجابي") Green else Red,
+                                                fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
                                 } else {
-                                    Text("النموذج المحايد لا يملك مستهدفًا اتجاهيًا قبل تأكيد الاختراق.", color = Amber, fontSize = 10.sp)
+                                    Text("لا توجد مستهدفات اتجاهية محسوبة لهذا النموذج.", color = Amber, fontSize = 11.sp)
                                 }
-                                Spacer(Modifier.height(9.dp))
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F8F6)),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                                        Text("ماذا يعني هذا النموذج؟ ببساطة", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.height(6.dp))
-                                        Text("1. شكل النموذج: ${pattern.explanation}", color = Navy, fontSize = 11.sp, lineHeight = 17.sp)
-                                        Spacer(Modifier.height(4.dp))
-                                        val meaning = when (pattern.direction) {
-                                            "إيجابي" -> "قد يشير إلى تحسن قوة المشترين ومحاولة السعر الارتداد لأعلى."
-                                            "سلبي" -> "قد يشير إلى زيادة ضغط البائعين واحتمال تعرض السعر لهبوط."
-                                            else -> "يعكس ترددًا بين المشترين والبائعين؛ والاتجاه لم يُحسم بعد."
-                                        }
-                                        Text("2. الدلالة المحتملة: $meaning", color = Navy, fontSize = 11.sp, lineHeight = 17.sp)
-                                        Spacer(Modifier.height(4.dp))
-                                        val expectation = when {
-                                            pattern.confirmation.startsWith("تأكدت") -> "الإشارة اجتازت شرط التأكيد المبدئي؛ راقب استمرار الحركة نحو المستهدفات."
-                                            pattern.confirmation.startsWith("أُبطلت") -> "السيناريو الأصلي فقد صلاحيته؛ لا تعتمد على مستهدفاته."
-                                            pattern.confirmation.startsWith("تحول إلى") -> "خرج السعر من نطاق التردد؛ تابع اتجاه الاختراق بحذر."
-                                            pattern.direction == "إيجابي" -> "ننتظر إغلاقًا أعلى قمة النموذج قبل اعتبار الصعود مؤكدًا."
-                                            pattern.direction == "سلبي" -> "ننتظر إغلاقًا أسفل قاع النموذج قبل اعتبار الهبوط مؤكدًا."
-                                            else -> "ننتظر إغلاقًا خارج قمة أو قاع النموذج لتحديد الاتجاه."
-                                        }
-                                        Text("3. ما الذي يؤكد الإشارة؟ $expectation", color = Navy, fontSize = 11.sp, lineHeight = 17.sp)
-                                        Spacer(Modifier.height(4.dp))
-                                        val action = when {
-                                            pattern.confirmation.startsWith("أُبطلت") -> "القرار: تجنب تنفيذ هذا السيناريو، وأعد تقييم السهم."
-                                            pattern.confirmation.startsWith("تأكدت") -> "القرار: متابعة السعر وإدارة المخاطرة؛ التأكيد لا يضمن الوصول للأهداف."
-                                            pattern.confirmation.startsWith("تحول إلى") -> "القرار: انتظر ثبات الاختراق ولا تتسرع قبل وضوح الحركة."
-                                            else -> "القرار: انتظار التأكيد، وعدم الدخول اعتمادًا على شكل الشمعة وحده."
-                                        }
-                                        Text("4. كيفية التعامل: $action", color = patternColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp)
+                                pattern.stopPrice?.let { stop ->
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(top = 3.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("مستوى الإبطال / الوقف", color = Muted, fontSize = 11.sp)
+                                        Text(money(stop), color = Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    "تنبيه: المستهدفات تقديرية مبنية على مدى شمعة النموذج، وليست توقعات مضمونة أو توصية مباشرة.",
-                                    color = Muted, fontSize = 9.sp, lineHeight = 14.sp
-                                )
                             }
                         }
                     }
@@ -1368,6 +1300,19 @@ private fun aggregateCandles(input: List<Candle>, period: String): List<Candle> 
         Candle(rows.first().date, rows.first().open, rows.maxOf { it.high },
             rows.minOf { it.low }, rows.last().close, rows.sumOf { it.volume })
     }
+}
+
+
+private fun candlestickPatternBilingualName(name: String): String {
+    val english = when (name) {
+        "دوجي" -> "Doji"
+        "مطرقة محتملة" -> "Potential Hammer"
+        "شهاب محتمل" -> "Potential Shooting Star"
+        "ابتلاع شرائي" -> "Bullish Engulfing"
+        "ابتلاع بيعي" -> "Bearish Engulfing"
+        else -> name
+    }
+    return "$name — $english"
 }
 
 private fun classicPatternBilingualName(name: String): String {
