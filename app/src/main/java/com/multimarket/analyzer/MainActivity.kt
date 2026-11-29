@@ -1419,6 +1419,7 @@ private fun classicPatternBilingualName(name: String): String {
         "الوتد المتسع الصاعد (Broadening Wedge)" to "Rising Broadening Wedge",
         "الوتد المتسع الهابط (Broadening Wedge)" to "Falling Broadening Wedge",
         "موجات وولف (Wolfe Waves)" to "Wolfe Waves",
+        "ثلاثة وديان ونهر (Three Valleys and a River)" to "Three Valleys and a River",
         "الابتلاع الشرائي (Bullish Engulfing)" to "Bullish Engulfing",
         "الابتلاع البيعي (Bearish Engulfing)" to "Bearish Engulfing",
         "خط الاختراق الشرائي (Piercing Line)" to "Piercing Line",
@@ -1464,6 +1465,7 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
             return result
         }
         when {
+            name.contains("ثلاثة وديان ونهر") -> extrema(6,false)
             name.contains("الرأس والكتفين المقلوب") -> extrema(5,false)
             name.contains("الرأس والكتفين") -> extrema(5,true)
             name.contains("القمة المزدوجة") -> extrema(3,true)
