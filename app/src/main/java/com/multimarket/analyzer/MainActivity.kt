@@ -1465,7 +1465,7 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
             return result
         }
         when {
-            name.contains("ثلاثة وديان ونهر") -> extrema(6,false)
+            name.contains("ثلاثة وديان ونهر") -> extrema(6,true)
             name.contains("الرأس والكتفين المقلوب") -> extrema(5,false)
             name.contains("الرأس والكتفين") -> extrema(5,true)
             name.contains("القمة المزدوجة") -> extrema(3,true)
