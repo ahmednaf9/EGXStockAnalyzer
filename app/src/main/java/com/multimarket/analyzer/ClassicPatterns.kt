@@ -238,6 +238,54 @@ object ClassicPatternScanner {
                     "يتكوّن النموذج من ثلاثة قيعان متقاربة تفصل بينها قمتان. يتأكد الاتجاه الصاعد عند اختراق منطقة المقاومة أعلى القيعان.")
             }
         }
+        // Three Valleys and a River: three progressively lower valleys and lower
+        // intervening peaks form a descending channel ("river"). The upper boundary
+        // is projected to the latest session; a close above it is the bullish trigger.
+        // The measured objective uses the full first-peak-to-third-valley height.
+        if (alternating.size >= 6) {
+            for (start in 0..(alternating.size - 6)) {
+                val formation = alternating.subList(start, start + 6)
+                if (formation.map { it.second } != listOf(true, false, true, false, true, false)) continue
+
+                val peak1 = data[formation[0].first].high
+                val valley1 = data[formation[1].first].low
+                val peak2 = data[formation[2].first].high
+                val valley2 = data[formation[3].first].low
+                val peak3 = data[formation[4].first].high
+                val valley3 = data[formation[5].first].low
+                val spacingValid = formation.zipWithNext().all { (a, b) -> b.first - a.first >= 4 }
+                val peaksDescending = peak2 < peak1 * 0.995 && peak3 < peak2 * 0.995
+                val valleysDescending = valley2 < valley1 * 0.995 && valley3 < valley2 * 0.995
+                val overallDecline = (peak1 - valley3) / peak1
+                if (!spacingValid || !peaksDescending || !valleysDescending ||
+                    overallDecline !in 0.06..0.55) continue
+
+                val firstPeakIndex = formation[0].first
+                val thirdPeakIndex = formation[4].first
+                val peakSlope = (peak3 - peak1) / (thirdPeakIndex - firstPeakIndex).toDouble()
+                if (peakSlope >= 0.0) continue
+                val riverAtLast = peak1 + peakSlope * (data.lastIndex - firstPeakIndex)
+                if (!riverAtLast.isFinite() || riverAtLast <= valley3) continue
+
+                val distanceToRiverPct = abs(last - riverAtLast) / riverAtLast * 100.0
+                if (distanceToRiverPct > 12.0) continue
+
+                val measuredHeight = peak1 - valley3
+                val target = riverAtLast + measuredHeight
+                if (target <= riverAtLast || target <= last) continue
+
+                out += candidate(
+                    "ثلاثة وديان ونهر (Three Valleys and a River)",
+                    "صاعد",
+                    riverAtLast,
+                    target,
+                    valley3,
+                    last,
+                    "يتكوّن النموذج من ثلاثة قيعان متتابعة أدنى من بعضها، تفصل بينها قمم هابطة ترسم مجرى هابطًا (النهر). إغلاق السعر أعلى الحد العلوي الهابط يؤكد الإشارة مبدئيًا. الهدف النظري يُقاس بإضافة ارتفاع التكوين من القمة الأولى إلى القاع الثالث فوق مستوى الاختراق، ويُبطل السيناريو بكسر القاع الثالث."
+                )
+            }
+        }
+
         // Cup-and-handle: validate a broad U-shaped cup, balanced rims and a shallow upper-half handle.
         if (data.size >= 55) {
             val window = data.takeLast(55)
