@@ -1519,13 +1519,36 @@ object ClassicPatternScanner {
                 item.invalidation.isFinite() && item.trigger > 0.0 &&
                 item.targetSuccess > 0.0 && item.invalidation > 0.0
             val ratio = if (validPrices && reward > 0.0 && risk > 0.0) reward / risk else 0.0
+            // Ensure every visible formation has a traceable price structure on the chart.
+            // Prefer detector-provided pivots; otherwise use recent confirmed swing pivots.
+            val geometryPoints = if (item.chartPoints.isNotEmpty()) {
+                item.chartPoints
+            } else {
+                alternating.filter { it.first >= (data.size - 60).coerceAtLeast(0) }
+                    .takeLast(6)
+                    .mapIndexed { index, pivot ->
+                        PatternChartPoint(
+                            pivot.first,
+                            if (pivot.second) data[pivot.first].high else data[pivot.first].low,
+                            (index + 1).toString()
+                        )
+                    }
+            }
+            val swingLines = geometryPoints.zipWithNext().map { (first, second) ->
+                PatternChartLine(first.index, first.price, second.index, second.price, "شكل النموذج")
+            }
+            val geometryLines = (item.chartLines + swingLines).distinctBy {
+                listOf(it.startIndex, it.endIndex, it.startPrice.toBits(), it.endPrice.toBits())
+            }
             item.copy(
                 status = stage,
                 stage = stage,
                 entryPrice = item.trigger,
                 volumeRatio = volumeRatio.takeIf { it.isFinite() && currentVolume > 0.0 && averageVolume > 0.0 } ?: 0.0,
                 averageDailyValue = averageDailyValue.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
-                riskReward = ratio.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                riskReward = ratio.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                chartPoints = geometryPoints,
+                chartLines = geometryLines
             )
         }
         return enriched.take(50)
