@@ -212,7 +212,10 @@ object ClassicPatternScanner {
                 out += candidate("الرأس والكتفين", "هابط", neck, neck - height, neck + height, last,
                     "يتكوّن من ثلاث قمم: قمة وسطى أعلى (الرأس) وبينها قمتان جانبيتان متقاربتان (الكتفان). يتأكد الهبوط بكسر خط الرقبة.").copy(
                     chartPoints = recent5.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, listOf("كتف أيسر","رقبة 1","رأس","رقبة 2","كتف أيمن")[i]) },
-                    chartLines = listOf(PatternChartLine(recent5[1].first, firstNeck, recent5[3].first, secondNeck, "خط الرقبة"))
+                    chartLines = listOf(PatternChartLine(recent5[1].first, firstNeck, recent5[3].first, secondNeck, "خط الرقبة")),
+                    bulkowskiFailureRatePct = 19.0,
+                    bulkowskiSuccessRatePct = 81.0,
+                    bulkowskiStatsNote = "بولونيسكي: سوق صاعد، أكثر من 2,800 حالة؛ النجاح يعني حركة 5% على الأقل بعد الاختراق"
                 )
             }
         }
@@ -232,7 +235,10 @@ object ClassicPatternScanner {
                 out += candidate("الرأس والكتفين المقلوب", "صاعد", neck, neck + height, neck - height, last,
                     "يتكوّن من ثلاثة قيعان: قاع أوسط أعمق (الرأس) وبينهما قاعان جانبيان متقاربان (الكتفان). يتأكد الصعود باختراق خط الرقبة.").copy(
                     chartPoints = recent5.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, listOf("كتف أيسر","رقبة 1","رأس","رقبة 2","كتف أيمن")[i]) },
-                    chartLines = listOf(PatternChartLine(recent5[1].first, firstNeck, recent5[3].first, secondNeck, "خط الرقبة"))
+                    chartLines = listOf(PatternChartLine(recent5[1].first, firstNeck, recent5[3].first, secondNeck, "خط الرقبة")),
+                    bulkowskiFailureRatePct = 11.0,
+                    bulkowskiSuccessRatePct = 89.0,
+                    bulkowskiStatsNote = "بولونيسكي: سوق صاعد، 3,197 حالة؛ النجاح يعني حركة 5% على الأقل بعد الاختراق"
                 )
             }
         }
@@ -251,7 +257,12 @@ object ClassicPatternScanner {
             val topSpacingValid = recent5.zipWithNext().all { (a, b) -> b.first - a.first >= 4 }
             if (height > 0.0 && topSpreadPct < 4.0 && topSpacingValid) {
                 out += candidate("القمة الثلاثية", "هابط", valley, valley - height, valley + height, last,
-                    "يتكوّن النموذج من ثلاث قمم متقاربة يفصل بينها قاعان. يتأكد الاتجاه الهابط عند كسر منطقة الدعم أسفل القمم.")
+                    "يتكوّن النموذج من ثلاث قمم متقاربة يفصل بينها قاعان. يتأكد الاتجاه الهابط عند كسر منطقة الدعم أسفل القمم.").copy(
+                    chartPoints = recent5.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                    bulkowskiFailureRatePct = 25.0,
+                    bulkowskiSuccessRatePct = 75.0,
+                    bulkowskiStatsNote = "بولونيسكي: سوق صاعد، 1,964 حالة؛ النجاح يعني هبوط 5% على الأقل بعد الاختراق"
+                )
             }
         }
         if (recent5.size == 5 && recent5.map { it.second } == listOf(false, true, false, true, false)) {
@@ -267,7 +278,12 @@ object ClassicPatternScanner {
             val bottomSpacingValid = recent5.zipWithNext().all { (a, b) -> b.first - a.first >= 4 }
             if (height > 0.0 && bottomSpreadPct < 4.0 && bottomSpacingValid) {
                 out += candidate("القاع الثلاثي", "صاعد", peak, peak + height, peak - height, last,
-                    "يتكوّن النموذج من ثلاثة قيعان متقاربة تفصل بينها قمتان. يتأكد الاتجاه الصاعد عند اختراق منطقة المقاومة أعلى القيعان.")
+                    "يتكوّن النموذج من ثلاثة قيعان متقاربة تفصل بينها قمتان. يتأكد الاتجاه الصاعد عند اختراق منطقة المقاومة أعلى القيعان.").copy(
+                    chartPoints = recent5.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                    bulkowskiFailureRatePct = 13.0,
+                    bulkowskiSuccessRatePct = 87.0,
+                    bulkowskiStatsNote = "بولونيسكي: سوق صاعد، أكثر من 2,500 حالة؛ النجاح يعني صعود 5% على الأقل بعد الاختراق"
+                )
             }
         }
         // Three Valleys and a River: three progressively lower valleys and lower
@@ -452,7 +468,16 @@ object ClassicPatternScanner {
             val descendingUpperBoundary = pivotSlopesAvailable && upperPivotSlope * 15.0 < -range * 0.08
             if (upperPivotFlat && ascendingLowerBoundary && enoughSwings) {
                 out += candidate("المثلث الصاعد", "صاعد", ceiling, ceiling + range, floor - range, last,
-                    "تظهر مقاومة أفقية تقريبًا، بينما يرتفع كل قاع عن القاع السابق؛ ما يعني أن ضغط الشراء يزداد. يتأكد النموذج بإغلاق أعلى المقاومة.")
+                    "تظهر مقاومة أفقية تقريبًا، بينما يرتفع كل قاع عن القاع السابق؛ ما يعني أن ضغط الشراء يزداد. يتأكد النموذج بإغلاق أعلى المقاومة.").copy(
+                    chartPoints = (pivotHighs.takeLast(2) + pivotLows.takeLast(2)).sortedBy { it.first }.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                    chartLines = listOf(
+                        PatternChartLine(pivotHighs.first().first, data[pivotHighs.first().first].high, pivotHighs.last().first, data[pivotHighs.last().first].high, "المقاومة الأفقية"),
+                        PatternChartLine(pivotLows.first().first, data[pivotLows.first().first].low, pivotLows.last().first, data[pivotLows.last().first].low, "الدعم الصاعد")
+                    ),
+                    bulkowskiFailureRatePct = 17.0,
+                    bulkowskiSuccessRatePct = 83.0,
+                    bulkowskiStatsNote = "بولونيسكي: سوق صاعد واختراق لأعلى، أكثر من 1,400 حالة؛ النجاح يعني صعود 5% على الأقل"
+                )
             } else if (lowerPivotFlat && descendingUpperBoundary && enoughSwings) {
                 out += candidate("المثلث الهابط", "هابط", floor, floor - range, ceiling + range, last,
                     "يظهر دعم أفقي تقريبًا، بينما تنخفض كل قمة عن القمة السابقة؛ ما يعني أن ضغط البيع يزداد. يتأكد النموذج بإغلاق أسفل الدعم.")
