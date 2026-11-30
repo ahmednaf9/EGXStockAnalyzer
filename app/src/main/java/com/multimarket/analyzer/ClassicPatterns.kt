@@ -1428,6 +1428,8 @@ object ClassicPatternScanner {
                 beyondTrigger && volumeRatio >= 1.2 -> "اختراق مؤكد"
                 else -> "مكتمل"
             }
+            // Calculate reward/risk only when entry, target and invalidation
+            // form a valid directional setup. Ignore missing/invalid volume data.
             val reward = when (item.bias) {
                 "صاعد" -> item.targetSuccess - item.trigger
                 "هابط" -> item.trigger - item.targetSuccess
@@ -1438,13 +1440,17 @@ object ClassicPatternScanner {
                 "هابط" -> item.invalidation - item.trigger
                 else -> 0.0
             }
+            val validPrices = item.trigger.isFinite() && item.targetSuccess.isFinite() &&
+                item.invalidation.isFinite() && item.trigger > 0.0 &&
+                item.targetSuccess > 0.0 && item.invalidation > 0.0
+            val ratio = if (validPrices && reward > 0.0 && risk > 0.0) reward / risk else 0.0
             item.copy(
                 status = stage,
                 stage = stage,
                 entryPrice = item.trigger,
-                volumeRatio = volumeRatio,
-                averageDailyValue = averageDailyValue,
-                riskReward = if (reward > 0.0 && risk > 0.0) reward / risk else 0.0
+                volumeRatio = volumeRatio.takeIf { it.isFinite() && currentVolume > 0.0 && averageVolume > 0.0 } ?: 0.0,
+                averageDailyValue = averageDailyValue.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                riskReward = ratio.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             )
         }
         return enriched.take(50)
