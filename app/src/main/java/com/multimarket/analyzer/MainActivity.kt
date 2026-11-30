@@ -1160,6 +1160,21 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                                 val pc = when(p.bias) { "صاعد" -> Green; "هابط" -> Red; else -> Amber }
                                 Text(classicPatternBilingualName(p.name), color = Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(5.dp))
+                                val stageColor = when (p.stage) {
+                                    "اختراق مؤكد" -> Green
+                                    "فاشل" -> Red
+                                    "قيد التكوين" -> Amber
+                                    else -> Color(0xFF2875B8)
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("حالة النموذج: ${p.stage}", color = stageColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (p.volumeRatio > 0.0) "الحجم: ${String.format(Locale.US, "%.2f", p.volumeRatio)} × المتوسط" else "الحجم: غير متاح", color = Muted, fontSize = 10.sp)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text("السيولة اليومية المتوسطة: ${if (p.averageDailyValue > 0.0) String.format(Locale.US, "%.0f", p.averageDailyValue) else "غير متاحة"}", color = Muted, fontSize = 10.sp)
+                                Text("الدخول: ${String.format(Locale.US, "%.4f", p.entryPrice)}  |  الهدف: ${String.format(Locale.US, "%.4f", p.targetSuccess)}  |  وقف الخسارة: ${String.format(Locale.US, "%.4f", p.invalidation)}", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(if (p.riskReward > 0.0) "العائد إلى المخاطرة: ${String.format(Locale.US, "%.2f", p.riskReward)} : 1" else "العائد إلى المخاطرة: غير متاح", color = pc, fontSize = 10.sp)
+                                Spacer(Modifier.height(5.dp))
                                 ClassicPatternChart(aggregateCandles(candles, period).takeLast(55), p)
                             }
                         }
