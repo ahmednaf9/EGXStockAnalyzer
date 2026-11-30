@@ -1168,11 +1168,12 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("حالة النموذج: ${p.stage}", color = stageColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text(if (p.volumeRatio > 0.0) "الحجم: ${String.format(Locale.US, "%.2f", p.volumeRatio)} × المتوسط" else "الحجم: غير متاح", color = Muted, fontSize = 10.sp)
+                                    Text(if (p.volumeRatio > 0.0) "الحجم: ${String.format(Locale.US, "%.2f", p.volumeRatio)}× المتوسط (${String.format(Locale.US, "%.0f", p.volumeRatio * 100)}%)" else "الحجم: غير متاح", color = Muted, fontSize = 10.sp)
                                 }
                                 Spacer(Modifier.height(5.dp))
                                 Text("السيولة اليومية المتوسطة: ${if (p.averageDailyValue > 0.0) String.format(Locale.US, "%.0f", p.averageDailyValue) else "غير متاحة"}", color = Muted, fontSize = 10.sp)
-                                Text("الدخول: ${String.format(Locale.US, "%.4f", p.entryPrice)}  |  الهدف: ${String.format(Locale.US, "%.4f", p.targetSuccess)}  |  وقف الخسارة: ${String.format(Locale.US, "%.4f", p.invalidation)}", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text("الدخول: ${String.format(Locale.US, "%.4f", p.entryPrice)}  |  الهدف: ${String.format(Locale.US, "%.4f", p.targetSuccess)}  |  وقف الخسارة المقترح: ${String.format(Locale.US, "%.4f", p.invalidation)}", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text("تأكيد الاختراق يتطلب حجمًا لا يقل عن 1.20× المتوسط. وقف الخسارة المقترح لإدارة الصفقة، أما مستوى فشل النموذج فهو مرجع فني مستقل.", color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
                                 Text(if (p.riskReward > 0.0) "العائد إلى المخاطرة: ${String.format(Locale.US, "%.2f", p.riskReward)} : 1" else "العائد إلى المخاطرة: غير متاح", color = pc, fontSize = 10.sp)
                                 Spacer(Modifier.height(5.dp))
                                 ClassicPatternChart(aggregateCandles(candles, period).takeLast(55), p)
@@ -1550,7 +1551,7 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 Text("مستهدف نجاح النموذج: ${money(pattern.targetSuccess)}",color=Green,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text("مستهدف فشل النموذج: ${money(pattern.targetFailure)}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text("مستوى فشل النموذج: ${money(pattern.targetFailure)}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
             }
         }
     }
