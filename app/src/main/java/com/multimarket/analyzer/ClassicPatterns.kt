@@ -2,6 +2,9 @@ package com.multimarket.analyzer
 
 import kotlin.math.abs
 
+data class PatternChartPoint(val index: Int, val price: Double, val label: String)
+data class PatternChartLine(val startIndex: Int, val startPrice: Double, val endIndex: Int, val endPrice: Double, val label: String)
+
 data class ClassicPatternResult(
     val name: String,
     val bias: String,
@@ -17,7 +20,12 @@ data class ClassicPatternResult(
     val entryPrice: Double = trigger,
     val volumeRatio: Double = 0.0,
     val averageDailyValue: Double = 0.0,
-    val riskReward: Double = 0.0
+    val riskReward: Double = 0.0,
+    val chartPoints: List<PatternChartPoint> = emptyList(),
+    val chartLines: List<PatternChartLine> = emptyList(),
+    val bulkowskiFailureRatePct: Double? = null,
+    val bulkowskiSuccessRatePct: Double? = null,
+    val bulkowskiStatsNote: String = "لا توجد إحصائية موثقة لهذا النموذج في قاعدة البرنامج حتى الآن"
 )
 
 /**
@@ -133,8 +141,15 @@ object ClassicPatternScanner {
                 } else {
                     "موجة وولف هابطة من خمس نقاط: النقطة 3 أعلى 1، والنقطة 4 أسفل 1 وداخل بنية النموذج، ثم تختبر النقطة 5 خط 1–3. الهدف النظري هو خط EPA الواصل بين 1 و4 عند زمن تقاطع خطي 1–3 و2–4. يُلغى السيناريو بتجاوز قمة النقطة 5."
                 }
+                val pointPrices = listOf(p1, p2, p3, p4, p5)
+                val chartPoints = points.mapIndexed { index, pivot -> PatternChartPoint(pivot.first, pointPrices[index], (index + 1).toString()) }
+                val chartLines = listOf(
+                    PatternChartLine(i1, p1, i3, p3, "1-3"),
+                    PatternChartLine(i2, p2, i4, p4, "2-4"),
+                    PatternChartLine(i1, p1, i4, p4, "EPA 1-4")
+                )
                 out += candidate("موجات وولف (Wolfe Waves)", direction, trigger,
-                    epa, failure, last, description)
+                    epa, failure, last, description).copy(chartPoints = chartPoints, chartLines = chartLines)
             }
 
             for (start in 0..(alternating.size - 5)) {
@@ -159,7 +174,10 @@ object ClassicPatternScanner {
             val height = averageTop - valley
             if (height > 0.0 && abs(firstTop - secondTop) / maxOf(firstTop, secondTop) < 0.045) {
                 out += candidate("القمة المزدوجة", "هابط", valley, valley - height, valley + height, last,
-                    "يتكوّن النموذج من قمتين عند مستوى متقارب يفصل بينهما قاع. يكتمل التأكيد الهابط عندما يغلق السعر أسفل هذا القاع.")
+                    "يتكوّن النموذج من قمتين عند مستوى متقارب يفصل بينهما قاع. يكتمل التأكيد الهابط عندما يغلق السعر أسفل هذا القاع.").copy(
+                    chartPoints = recent3.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                    chartLines = listOf(PatternChartLine(recent3[1].first, valley, recent3[2].first, valley, "خط الرقبة"))
+                )
             }
         }
         if (recent3.size == 3 && !recent3[0].second && recent3[1].second && !recent3[2].second) {
@@ -170,7 +188,10 @@ object ClassicPatternScanner {
             val height = peak - averageBottom
             if (height > 0.0 && abs(firstBottom - secondBottom) / maxOf(firstBottom, secondBottom) < 0.045) {
                 out += candidate("القاع المزدوج", "صاعد", peak, peak + height, peak - height, last,
-                    "يتكوّن النموذج من قاعين عند مستوى متقارب يفصل بينهما ارتفاع. يكتمل التأكيد الصاعد عندما يخترق السعر هذه القمة.")
+                    "يتكوّن النموذج من قاعين عند مستوى متقارب يفصل بينهما ارتفاع. يكتمل التأكيد الصاعد عندما يخترق السعر هذه القمة.").copy(
+                    chartPoints = recent3.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                    chartLines = listOf(PatternChartLine(recent3[1].first, peak, recent3[2].first, peak, "خط المقاومة"))
+                )
             }
         }
 
@@ -189,7 +210,10 @@ object ClassicPatternScanner {
             val swingSpacingValid = recent5.zipWithNext().all { (a, b) -> b.first - a.first >= 4 }
             if (headDominant && shouldersSimilar && necklineBalanced && swingSpacingValid && height > 0.0) {
                 out += candidate("الرأس والكتفين", "هابط", neck, neck - height, neck + height, last,
-                    "يتكوّن من ثلاث قمم: قمة وسطى أعلى (الرأس) وبينها قمتان جانبيتان متقاربتان (الكتفان). يتأكد الهبوط بكسر خط الرقبة.")
+                    "يتكوّن من ثلاث قمم: قمة وسطى أعلى (الرأس) وبينها قمتان جانبيتان متقاربتان (الكتفان). يتأكد الهبوط بكسر خط الرقبة.").copy(
+                    chartPoints = recent5.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, listOf("كتف أيسر","رقبة 1","رأس","رقبة 2","كتف أيمن")[i]) },
+                    chartLines = listOf(PatternChartLine(recent5[1].first, firstNeck, recent5[3].first, secondNeck, "خط الرقبة"))
+                )
             }
         }
         if (recent5.size == 5 && recent5.map { it.second } == listOf(false, true, false, true, false)) {
@@ -206,7 +230,10 @@ object ClassicPatternScanner {
             val swingSpacingValid = recent5.zipWithNext().all { (a, b) -> b.first - a.first >= 4 }
             if (headDominant && shouldersSimilar && necklineBalanced && swingSpacingValid && height > 0.0) {
                 out += candidate("الرأس والكتفين المقلوب", "صاعد", neck, neck + height, neck - height, last,
-                    "يتكوّن من ثلاثة قيعان: قاع أوسط أعمق (الرأس) وبينهما قاعان جانبيان متقاربان (الكتفان). يتأكد الصعود باختراق خط الرقبة.")
+                    "يتكوّن من ثلاثة قيعان: قاع أوسط أعمق (الرأس) وبينهما قاعان جانبيان متقاربان (الكتفان). يتأكد الصعود باختراق خط الرقبة.").copy(
+                    chartPoints = recent5.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, listOf("كتف أيسر","رقبة 1","رأس","رقبة 2","كتف أيمن")[i]) },
+                    chartLines = listOf(PatternChartLine(recent5[1].first, firstNeck, recent5[3].first, secondNeck, "خط الرقبة"))
+                )
             }
         }
 
@@ -287,6 +314,12 @@ object ClassicPatternScanner {
                     valley3,
                     last,
                     "يتكوّن النموذج من ثلاثة قيعان متتابعة أدنى من بعضها، تفصل بينها قمم هابطة ترسم مجرى هابطًا (النهر). إغلاق السعر أعلى الحد العلوي الهابط يؤكد الإشارة مبدئيًا. الهدف النظري يُقاس بإضافة ارتفاع التكوين من القمة الأولى إلى القاع الثالث فوق مستوى الاختراق، ويُبطل السيناريو بكسر القاع الثالث."
+                ).copy(
+                    chartPoints = formation.mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                    chartLines = listOf(
+                        PatternChartLine(firstPeakIndex, peak1, thirdPeakIndex, peak3, "خط النهر"),
+                        PatternChartLine(formation[1].first, valley1, formation[5].first, valley3, "خط الوديان")
+                    )
                 )
             }
         }
@@ -354,12 +387,18 @@ object ClassicPatternScanner {
                     val trigger = lowEnd
                     val height = initialWidth.coerceAtLeast(last * 0.03)
                     out += candidate("الوتد الصاعد", "هابط", trigger, trigger - height, highEnd + height, last,
-                        "يتحرك السعر صعودًا داخل نطاق يضيق تدريجيًا، ويكون الحد السفلي أكثر ميلًا من العلوي. كسر الحد السفلي يؤكد الإشارة الهابطة.")
+                        "يتحرك السعر صعودًا داخل نطاق يضيق تدريجيًا، ويكون الحد السفلي أكثر ميلًا من العلوي. كسر الحد السفلي يؤكد الإشارة الهابطة.").copy(
+                        chartPoints = listOf(firstHigh, firstLow, lastHigh, lastLow).mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                        chartLines = listOf(PatternChartLine(firstHigh.first, highStart, lastHigh.first, highEnd, "الحد العلوي"), PatternChartLine(firstLow.first, lowStart, lastLow.first, lowEnd, "الحد السفلي"))
+                    )
                 } else if (converging && enoughSwingSpacing && fallingWedge) {
                     val trigger = highEnd
                     val height = initialWidth.coerceAtLeast(last * 0.03)
                     out += candidate("الوتد الهابط", "صاعد", trigger, trigger + height, lowEnd - height, last,
-                        "يتحرك السعر هبوطًا داخل نطاق يضيق تدريجيًا حتى تتقارب حدوده. اختراق الحد العلوي يؤكد الإشارة الصاعدة.")
+                        "يتحرك السعر هبوطًا داخل نطاق يضيق تدريجيًا حتى تتقارب حدوده. اختراق الحد العلوي يؤكد الإشارة الصاعدة.").copy(
+                        chartPoints = listOf(firstHigh, firstLow, lastHigh, lastLow).mapIndexed { i, p -> PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString()) },
+                        chartLines = listOf(PatternChartLine(firstHigh.first, highStart, lastHigh.first, highEnd, "الحد العلوي"), PatternChartLine(firstLow.first, lowStart, lastLow.first, lowEnd, "الحد السفلي"))
+                    )
                 }
             }
         }
