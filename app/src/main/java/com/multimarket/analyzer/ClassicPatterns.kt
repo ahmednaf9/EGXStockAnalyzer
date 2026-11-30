@@ -1406,9 +1406,9 @@ object ClassicPatternScanner {
             if (!duplicate) filtered += item
         }
         // Enrich detected patterns with a shared 20-session volume/liquidity window.
-        val recent = data.takeLast(20)
-        val averageVolume = recent.map { it.volume }.average().takeIf { it.isFinite() } ?: 0.0
-        val averageDailyValue = recent.map { it.close * it.volume }.average().takeIf { it.isFinite() } ?: 0.0
+        val recent20 = data.takeLast(20)
+        val averageVolume = recent20.map { it.volume }.average().takeIf { it.isFinite() } ?: 0.0
+        val averageDailyValue = recent20.map { it.close * it.volume }.average().takeIf { it.isFinite() } ?: 0.0
         val currentVolume = data.last().volume
         val volumeRatio = if (averageVolume > 0.0) currentVolume / averageVolume else 0.0
 
