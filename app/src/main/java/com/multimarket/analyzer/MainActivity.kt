@@ -1527,18 +1527,8 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
                         drawRect(Color.Black,Offset(xx-bw/2,minOf(y(candle.open),y(candle.close))),androidx.compose.ui.geometry.Size(bw,(abs(y(candle.open)-y(candle.close))).coerceAtLeast(2f)),style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.2f))
                     }
                 }
-                // Draw a clear oval around the detected pattern's candle area.
-                val regionLeft = (x(patternStart) - dx * 0.65f).coerceAtLeast(left)
-                val regionRight = (x(patternEnd) + dx * 0.65f).coerceAtMost(right)
-                val patternPrices = data.subList(patternStart, patternEnd + 1).flatMap { listOf(it.high, it.low) }
-                val regionTop = (y(patternPrices.maxOrNull() ?: maxPrice) - 9f).coerceAtLeast(top)
-                val regionBottom = (y(patternPrices.minOrNull() ?: minPrice) + 9f).coerceAtMost(bottom)
-                drawOval(
-                    color = Color(0xFFB7791F),
-                    topLeft = Offset(regionLeft, regionTop),
-                    size = androidx.compose.ui.geometry.Size((regionRight-regionLeft).coerceAtLeast(8f),(regionBottom-regionTop).coerceAtLeast(8f)),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
-                )
+                // No decorative oval: the detected structure is shown by its actual
+                // anchor points and connecting geometry below.
                 // Pattern geometry over the real candle data.
                 anchors.zipWithNext().forEach { (a,b) ->
                     drawLine(Color(0xFFB7791F),Offset(x(a.first),y(a.second)),Offset(x(b.first),y(b.second)),strokeWidth=3f)
