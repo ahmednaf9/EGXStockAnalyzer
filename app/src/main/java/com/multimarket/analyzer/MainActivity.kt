@@ -1463,44 +1463,12 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
     val high=maxPrice+pad
     val range=(high-low).coerceAtLeast(0.000001)
 
-    // Shape anchors are selected from the actual displayed candles, by alternating
-    // segment extrema, to visualize the detected pattern's approximate structure.
-    val anchors: List<Pair<Int, Double>> = run {
-        val name=pattern.name
-        fun extrema(parts:Int, highFirst:Boolean): List<Pair<Int,Double>> {
-            val result=mutableListOf<Pair<Int,Double>>()
-            for (s in 0 until parts) {
-                val from=s*data.size/parts
-                val to=((s+1)*data.size/parts).coerceAtLeast(from+1).coerceAtMost(data.size)
-                if (from>=to) continue
-                val slice=data.subList(from,to)
-                val hi=if(highFirst) s%2==0 else s%2==1
-                val local=if(hi) slice.indices.maxByOrNull{slice[it].high} else slice.indices.minByOrNull{slice[it].low}
-                if(local!=null) result += (from+local) to (if(hi) slice[local].high else slice[local].low)
-            }
-            return result
-        }
-        when {
-            name.contains("ثلاثة وديان ونهر") -> extrema(6,true)
-            name.contains("الرأس والكتفين المقلوب") -> extrema(5,false)
-            name.contains("الرأس والكتفين") -> extrema(5,true)
-            name.contains("القمة المزدوجة") -> extrema(3,true)
-            name.contains("القاع المزدوج") -> extrema(3,false)
-            name.contains("العلم") -> {
-                val poleEnd=(data.size*0.72).toInt().coerceAtLeast(2)
-                val pole=data.take(poleEnd)
-                val pause=data.drop(poleEnd.coerceAtMost(data.size-1))
-                if(pause.size>=2) listOf(
-                    pole.indices.minByOrNull{pole[it].low}?.let{it to pole[it].low},
-                    pole.indices.maxByOrNull{pole[it].high}?.let{it to pole[it].high},
-                    (poleEnd+pause.indices.minByOrNull{pause[it].low}!! to pause.minOf{it.low}),
-                    (poleEnd+pause.indices.maxByOrNull{pause[it].high}!! to pause.maxOf{it.high})
-                ).filterNotNull() else extrema(4,true)
-            }
-            name.contains("المثلث") || name.contains("المستطيل") -> extrema(4,true)
-            else -> extrema(4,true)
-        }
-    }
+    // Highlight only the recent candle cluster where the current detected setup is displayed.
+    // The scanner currently does not expose exact pivot indices, so avoid fabricated zig-zag anchors.
+    val patternStart = (data.size - 12).coerceAtLeast(0)
+    val patternCandles = data.subList(patternStart, data.size)
+    val patternHigh = patternCandles.maxOf { it.high }
+    val patternLow = patternCandles.minOf { it.low }
 
     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFBFDFC)), shape=RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
@@ -1510,33 +1478,34 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
                 val plotH=bottom-top; val dx=(right-left)/data.size; val bw=(dx*.55f).coerceAtLeast(2f)
                 fun y(v:Double)=bottom-((v-low)/range).toFloat()*plotH
                 fun x(i:Int)=left+(i+.5f)*dx
-                val patternStart = (anchors.minOfOrNull { it.first } ?: 0).minus(1).coerceAtLeast(0)
-                val patternEnd = (anchors.maxOfOrNull { it.first } ?: (data.lastIndex)).plus(1).coerceAtMost(data.lastIndex)
                 data.forEachIndexed { i, candle ->
                     val xx=x(i)
-                    val inPattern = i in patternStart..patternEnd
-                    val color = if (inPattern) Color.Black else if(candle.close>=candle.open) Green else Red
-                    val bodyColor = if (inPattern && candle.close >= candle.open) Color.White else color
-                    drawLine(color,Offset(xx,y(candle.high)),Offset(xx,y(candle.low)),strokeWidth=if(inPattern) 1.8f else 1.4f)
+                    val color = if(candle.close>=candle.open) Green else Red
+                    drawLine(color,Offset(xx,y(candle.high)),Offset(xx,y(candle.low)),strokeWidth=1.4f)
                     drawRect(
-                        bodyColor,
+                        color,
                         Offset(xx-bw/2,minOf(y(candle.open),y(candle.close))),
                         androidx.compose.ui.geometry.Size(bw,(abs(y(candle.open)-y(candle.close))).coerceAtLeast(2f))
                     )
-                    if (inPattern && candle.close >= candle.open) {
-                        drawRect(Color.Black,Offset(xx-bw/2,minOf(y(candle.open),y(candle.close))),androidx.compose.ui.geometry.Size(bw,(abs(y(candle.open)-y(candle.close))).coerceAtLeast(2f)),style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.2f))
-                    }
                 }
-                // No decorative oval: the detected structure is shown by its actual
-                // anchor points and connecting geometry below.
-                // Pattern geometry over the real candle data.
-                anchors.zipWithNext().forEach { (a,b) ->
-                    drawLine(Color(0xFFB7791F),Offset(x(a.first),y(a.second)),Offset(x(b.first),y(b.second)),strokeWidth=3f)
-                }
-                anchors.forEach { (i,p) -> drawCircle(Color(0xFFB7791F),radius=4f,center=Offset(x(i),y(p))) }
+                // One outline around the recent setup candles; no decorative pivot dots or zig-zag lines.
+                val ovalLeft = (x(patternStart) - dx * 0.55f).coerceAtLeast(left)
+                val ovalRight = (x(data.lastIndex) + dx * 0.55f).coerceAtMost(right)
+                val ovalTop = (y(patternHigh) - 7f).coerceAtLeast(top)
+                val ovalBottom = (y(patternLow) + 7f).coerceAtMost(bottom)
+                drawOval(
+                    color = Color(0xFFB7791F),
+                    topLeft = Offset(ovalLeft, ovalTop),
+                    size = androidx.compose.ui.geometry.Size(
+                        (ovalRight - ovalLeft).coerceAtLeast(8f),
+                        (ovalBottom - ovalTop).coerceAtLeast(8f)
+                    ),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f)
+                )
+                // Only meaningful horizontal target levels remain.
                 levels.forEach { (label,price) ->
                     val yy=y(price); val color=when(label){"نجاح"->Green;else->Red}
-                    var xx=left; while(xx<right){drawLine(color,Offset(xx,yy),Offset((xx+6f).coerceAtMost(right),yy),strokeWidth=1.3f);xx+=10f}
+                    drawLine(color,Offset(left,yy),Offset(right,yy),strokeWidth=1.8f)
                 }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
