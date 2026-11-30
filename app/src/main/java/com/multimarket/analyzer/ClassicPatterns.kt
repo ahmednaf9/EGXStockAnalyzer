@@ -33,7 +33,18 @@ data class ClassicPatternResult(
  * Signals are descriptive candidates, not guaranteed forecasts.
  */
 object ClassicPatternScanner {
-    fun scan(input: List<Candle>): List<ClassicPatternResult> {
+    /**
+     * Public results contain only patterns that remain technically valid.
+     * Failed detections stay available to internal tests through scanIncludingFailed().
+     */
+    fun scan(input: List<Candle>): List<ClassicPatternResult> =
+        scanIncludingFailed(input).filter { it.stage != "فاشل" && it.status != "فاشل" }
+
+    /**
+     * Full diagnostic scan for internal validation and detector-quality testing.
+     * Do not use this list for reports, recommendations, ranking, or chart rendering.
+     */
+    internal fun scanIncludingFailed(input: List<Candle>): List<ClassicPatternResult> {
         val data = input.filter {
             it.date.isNotBlank() && it.open.isFinite() && it.high.isFinite() &&
                 it.low.isFinite() && it.close.isFinite() && it.volume.isFinite() &&
