@@ -12,7 +12,12 @@ data class ClassicPatternResult(
     val invalidation: Double,
     val explanation: String,
     val confidence: Int,
-    val confidenceDetails: String
+    val confidenceDetails: String,
+    val stage: String = "مكتمل",
+    val entryPrice: Double = trigger,
+    val volumeRatio: Double = 0.0,
+    val averageDailyValue: Double = 0.0,
+    val riskReward: Double = 0.0
 )
 
 /**
@@ -1400,7 +1405,49 @@ object ClassicPatternScanner {
             }
             if (!duplicate) filtered += item
         }
-        return filtered.take(50)
+        // Enrich detected patterns with a shared 20-session volume/liquidity window.
+        val recent = data.takeLast(20)
+        val averageVolume = recent.map { it.volume }.average().takeIf { it.isFinite() } ?: 0.0
+        val averageDailyValue = recent.map { it.close * it.volume }.average().takeIf { it.isFinite() } ?: 0.0
+        val currentVolume = data.last().volume
+        val volumeRatio = if (averageVolume > 0.0) currentVolume / averageVolume else 0.0
+
+        val enriched = filtered.map { item ->
+            val failed = when (item.bias) {
+                "صاعد" -> last <= item.invalidation
+                "هابط" -> last >= item.invalidation
+                else -> false
+            }
+            val beyondTrigger = when (item.bias) {
+                "صاعد" -> last > item.trigger
+                "هابط" -> last < item.trigger
+                else -> false
+            }
+            val stage = when {
+                failed -> "فاشل"
+                beyondTrigger && volumeRatio >= 1.2 -> "اختراق مؤكد"
+                else -> "مكتمل"
+            }
+            val reward = when (item.bias) {
+                "صاعد" -> item.targetSuccess - item.trigger
+                "هابط" -> item.trigger - item.targetSuccess
+                else -> 0.0
+            }
+            val risk = when (item.bias) {
+                "صاعد" -> item.trigger - item.invalidation
+                "هابط" -> item.invalidation - item.trigger
+                else -> 0.0
+            }
+            item.copy(
+                status = stage,
+                stage = stage,
+                entryPrice = item.trigger,
+                volumeRatio = volumeRatio,
+                averageDailyValue = averageDailyValue,
+                riskReward = if (reward > 0.0 && risk > 0.0) reward / risk else 0.0
+            )
+        }
+        return enriched.take(50)
     }
 
     private fun candidate(name:String,bias:String,trigger:Double,targetSuccess:Double,targetFailure:Double,last:Double,explanation:String):ClassicPatternResult {
