@@ -2,7 +2,7 @@ name: Android Release Preview
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/metastock-import", "feature/three-valleys-river" ]
+    branches: [ "main", "feature/metastock-import", "feature/three-valleys-river", "feature/pattern-status-volume-risk" ]
     paths:
       - "app/**"
       - "*.gradle.kts"
