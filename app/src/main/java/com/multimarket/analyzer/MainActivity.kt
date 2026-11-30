@@ -1463,12 +1463,6 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
     val high=maxPrice+pad
     val range=(high-low).coerceAtLeast(0.000001)
 
-    // Highlight only the recent candle cluster where the current detected setup is displayed.
-    // The scanner currently does not expose exact pivot indices, so avoid fabricated zig-zag anchors.
-    val patternStart = (data.size - 12).coerceAtLeast(0)
-    val patternCandles = data.subList(patternStart, data.size)
-    val patternHigh = patternCandles.maxOf { it.high }
-    val patternLow = patternCandles.minOf { it.low }
 
     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFBFDFC)), shape=RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
@@ -1488,20 +1482,32 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
                         androidx.compose.ui.geometry.Size(bw,(abs(y(candle.open)-y(candle.close))).coerceAtLeast(2f))
                     )
                 }
-                // One outline around the recent setup candles; no decorative pivot dots or zig-zag lines.
-                val ovalLeft = (x(patternStart) - dx * 0.55f).coerceAtLeast(left)
-                val ovalRight = (x(data.lastIndex) + dx * 0.55f).coerceAtMost(right)
-                val ovalTop = (y(patternHigh) - 7f).coerceAtLeast(top)
-                val ovalBottom = (y(patternLow) + 7f).coerceAtMost(bottom)
-                drawOval(
-                    color = Color(0xFFB7791F),
-                    topLeft = Offset(ovalLeft, ovalTop),
-                    size = androidx.compose.ui.geometry.Size(
-                        (ovalRight - ovalLeft).coerceAtLeast(8f),
-                        (ovalBottom - ovalTop).coerceAtLeast(8f)
-                    ),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f)
-                )
+                // Draw only scanner-provided structural boundaries and verified pivot points.
+                pattern.chartLines.forEach { line ->
+                    if (line.startIndex in data.indices && line.endIndex in data.indices) {
+                        drawLine(
+                            color = Color(0xFF315E9B),
+                            start = Offset(x(line.startIndex), y(line.startPrice)),
+                            end = Offset(x(line.endIndex), y(line.endPrice)),
+                            strokeWidth = 2.2f
+                        )
+                    }
+                }
+                val markerPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                    color = android.graphics.Color.rgb(24, 45, 70)
+                    textSize = 25f
+                    textAlign = AndroidPaint.Align.CENTER
+                    typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                }
+                pattern.chartPoints.forEach { point ->
+                    if (point.index in data.indices && point.price.isFinite()) {
+                        val px = x(point.index)
+                        val py = y(point.price)
+                        drawCircle(Color(0xFFFFB020), radius = 6.5f, center = Offset(px, py))
+                        drawCircle(Color.White, radius = 2.2f, center = Offset(px, py))
+                        drawContext.canvas.nativeCanvas.drawText(point.label, px, (py - 12f).coerceAtLeast(top + 16f), markerPaint)
+                    }
+                }
                 // Only meaningful horizontal target levels remain.
                 levels.forEach { (label,price) ->
                     val yy=y(price); val color=when(label){"نجاح"->Green;else->Red}
@@ -1509,9 +1515,14 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
                 }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("مستهدف نجاح النموذج: ${money(pattern.targetSuccess)}",color=Green,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text("مستوى فشل النموذج: ${money(pattern.targetFailure)}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text("الهدف النظري: ${money(pattern.targetSuccess)}",color=Green,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text("مستوى الإلغاء: ${money(pattern.targetFailure)}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
             }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                Text("احتمال النجاح: ${pattern.bulkowskiSuccessRatePct?.let { String.format(Locale.US, "%.1f%%", it) } ?: "غير متاح"}",color=Green,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text("احتمال الفشل: ${pattern.bulkowskiFailureRatePct?.let { String.format(Locale.US, "%.1f%%", it) } ?: "غير متاح"}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            }
+            Text(pattern.bulkowskiStatsNote, color=Muted, fontSize=9.sp)
         }
     }
 }
