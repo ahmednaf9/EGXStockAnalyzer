@@ -1555,19 +1555,22 @@ private fun PatternPriceChart(data: List<Candle>, pattern: CandlestickPattern) {
                 }
                 for (grid in 0..4) {
                     val gy = top + plotHeight * grid / 4f
-                    drawLine(Color(0xFFE4EBE7), Offset(left, gy), Offset(right, gy), strokeWidth = 1f)
                     val price = high - range * grid / 4.0
                     native.drawText(String.format(Locale.US, "%.2f", price), right + 5f, gy + 7f, paint)
                 }
+                val patternCandlesCount = when {
+                    pattern.name.contains("Morning Star") || pattern.name.contains("نجمة الصباح") ||
+                    pattern.name.contains("Evening Star") || pattern.name.contains("نجمة المساء") -> 3
+                    pattern.name.contains("Engulfing") || pattern.name.contains("الابتلاع") ||
+                    pattern.name.contains("Harami") || pattern.name.contains("هارامي") ||
+                    pattern.name.contains("Piercing") || pattern.name.contains("Dark Cloud") -> 2
+                    else -> 1
+                }
+                val firstPatternIndex = (patternIndex - patternCandlesCount + 1).coerceAtLeast(0)
                 data.forEachIndexed { i, candle ->
                     val x = left + (i + 0.5f) * dx
-                    val isPattern = i == patternIndex
-                    val color = when {
-                        isPattern -> Color(0xFFB7791F)
-                        candle.close >= candle.open -> Green
-                        else -> Red
-                    }
-                    drawLine(color, Offset(x, y(candle.high)), Offset(x, y(candle.low)), strokeWidth = if (isPattern) 3f else 1.5f)
+                    val color = if (candle.close >= candle.open) Green else Red
+                    drawLine(color, Offset(x, y(candle.high)), Offset(x, y(candle.low)), strokeWidth = 1.5f)
                     val bodyTop = minOf(y(candle.open), y(candle.close))
                     val bodyBottom = maxOf(y(candle.open), y(candle.close))
                     drawRect(
@@ -1575,12 +1578,24 @@ private fun PatternPriceChart(data: List<Candle>, pattern: CandlestickPattern) {
                         topLeft = Offset(x - bodyWidth / 2f, bodyTop),
                         size = androidx.compose.ui.geometry.Size(bodyWidth, (bodyBottom - bodyTop).coerceAtLeast(2f))
                     )
-                    if (isPattern) {
-                        drawLine(Color(0xFFB7791F), Offset(x, top), Offset(x, bottom), strokeWidth = 1.5f)
-                    }
-                    if (i == confirmationIndex) {
-                        drawCircle(Color(0xFF168A62), radius = 5f, center = Offset(x, y(candle.close)))
-                    }
+                }
+                if (patternIndex >= 0) {
+                    val selected = data.subList(firstPatternIndex, patternIndex + 1)
+                    val selectedHigh = selected.maxOf { it.high }
+                    val selectedLow = selected.minOf { it.low }
+                    val ovalLeft = (left + (firstPatternIndex + 0.5f) * dx - bodyWidth).coerceAtLeast(left)
+                    val ovalRight = (left + (patternIndex + 0.5f) * dx + bodyWidth).coerceAtMost(right)
+                    val ovalTop = (y(selectedHigh) - 7f).coerceAtLeast(top)
+                    val ovalBottom = (y(selectedLow) + 7f).coerceAtMost(bottom)
+                    drawOval(
+                        Color(0xFFB7791F),
+                        Offset(ovalLeft, ovalTop),
+                        androidx.compose.ui.geometry.Size(
+                            (ovalRight - ovalLeft).coerceAtLeast(8f),
+                            (ovalBottom - ovalTop).coerceAtLeast(8f)
+                        ),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f)
+                    )
                 }
                 levels.forEach { (label, price) ->
                     val yy = y(price)
