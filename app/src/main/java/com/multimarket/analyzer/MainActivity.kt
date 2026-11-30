@@ -1176,7 +1176,7 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                                 Text("تأكيد الاختراق يتطلب حجمًا لا يقل عن 1.20× المتوسط. وقف الخسارة المقترح لإدارة الصفقة، أما مستوى فشل النموذج فهو مرجع فني مستقل.", color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
                                 Text(if (p.riskReward > 0.0) "العائد إلى المخاطرة: ${String.format(Locale.US, "%.2f", p.riskReward)} : 1" else "العائد إلى المخاطرة: غير متاح", color = pc, fontSize = 10.sp)
                                 Spacer(Modifier.height(5.dp))
-                                ClassicPatternChart(aggregateCandles(candles, period).takeLast(55), p)
+                                ClassicPatternChart(aggregateCandles(candles, period).takeLast(180), p)
                             }
                         }
                         Spacer(Modifier.height(7.dp))
