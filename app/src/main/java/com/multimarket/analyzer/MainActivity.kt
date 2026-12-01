@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
@@ -1457,16 +1458,30 @@ private fun classicPatternBilingualName(name: String): String {
 @Composable
 private fun rememberDoubleTapZoomModifier(): Modifier {
     var zoomed by remember { mutableStateOf(false) }
+    var offsetX by remember { mutableFloatStateOf(0f) }
     return Modifier
         .pointerInput(Unit) {
             detectTapGestures(
-                onDoubleTap = { zoomed = !zoomed }
+                onDoubleTap = {
+                    zoomed = !zoomed
+                    if (!zoomed) offsetX = 0f
+                }
             )
+        }
+        .pointerInput(zoomed) {
+            detectDragGestures { change, dragAmount ->
+                if (zoomed) {
+                    change.consume()
+                    offsetX += dragAmount.x
+                }
+            }
         }
         .graphicsLayer {
             val scale = if (zoomed) 1.8f else 1f
+            val maxOffset = size.width * (scale - 1f) / 2f
             scaleX = scale
             scaleY = scale
+            translationX = offsetX.coerceIn(-maxOffset, maxOffset)
             clip = true
         }
 }
