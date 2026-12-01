@@ -17,14 +17,16 @@ data class MirrorPatternResult(
  */
 object MirrorPatternScanner {
     fun scan(input: List<Candle>): MirrorPatternResult? {
-        val data = input.filter {
+        // Bound the workload to the latest 30 years of monthly candles.
+        // This prevents UI freezes while retaining a broad historical sample.
+        val data = input.asSequence().filter {
             it.date.isNotBlank() && it.close.isFinite() && it.close > 0.0
-        }.sortedBy { it.date }
+        }.sortedBy { it.date }.toList().takeLast(360)
         if (data.size < 25) return null
 
         var best: MirrorPatternResult? = null
-        val maxWindow = minOf(30, data.size / 2)
-        for (window in 12..maxWindow) {
+        val windows = listOf(12, 18, 24, 30).filter { it <= data.size / 2 }
+        for (window in windows) {
             val lastStart = data.size - window
             for (firstStart in 0..(lastStart - window)) {
                 val first = data.subList(firstStart, firstStart + window)
