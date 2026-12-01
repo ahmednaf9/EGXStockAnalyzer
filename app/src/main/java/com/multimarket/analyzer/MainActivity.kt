@@ -30,6 +30,9 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
@@ -1452,6 +1455,23 @@ private fun classicPatternBilingualName(name: String): String {
 }
 
 @Composable
+private fun rememberDoubleTapZoomModifier(): Modifier {
+    var zoomed by remember { mutableStateOf(false) }
+    return Modifier
+        .pointerInput(Unit) {
+            detectTapGestures(
+                onDoubleTap = { zoomed = !zoomed }
+            )
+        }
+        .graphicsLayer {
+            val scale = if (zoomed) 1.8f else 1f
+            scaleX = scale
+            scaleY = scale
+            clip = true
+        }
+}
+
+@Composable
 private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResult) {
     if (data.size < 3) return
     val levels = listOf("نجاح" to pattern.targetSuccess, "فشل" to pattern.targetFailure)
@@ -1467,7 +1487,7 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFBFDFC)), shape=RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             Text("رسم النموذج على حركة السهم (آخر ${data.size} شمعة)", color=Navy, fontSize=11.sp, fontWeight=FontWeight.Bold)
-            Canvas(Modifier.fillMaxWidth().height(205.dp)) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(205.dp)) {
                 val left=8f; val right=size.width-8f; val top=10f; val bottom=size.height-8f
                 val plotH=bottom-top; val dx=(right-left)/data.size; val bw=(dx*.55f).coerceAtLeast(2f)
                 fun y(v:Double)=bottom-((v-low)/range).toFloat()*plotH
@@ -1542,7 +1562,7 @@ private fun PatternPriceChart(data: List<Candle>, pattern: CandlestickPattern) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFBFDFC)), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             Text("خريطة النموذج والمستهدفات السعرية", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Canvas(Modifier.fillMaxWidth().height(220.dp)) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(220.dp)) {
                 val left = 8f
                 val right = size.width - 66f
                 val top = 12f
@@ -1644,7 +1664,7 @@ private fun PriceTrendChart(data: List<Candle>) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("الرسم البياني للشموع اليابانية", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Canvas(Modifier.fillMaxWidth().height(210.dp)) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(210.dp)) {
                 val dx = size.width / data.size
                 val bodyWidth = (dx * 0.62f).coerceAtLeast(2f)
                 fun y(price: Double) = size.height - ((price - low) / range).toFloat() * size.height
