@@ -7,20 +7,25 @@ import kotlin.math.sqrt
 data class MirrorPatternResult(
     val direction: String,
     val similarityPct: Int,
-    val stage: String
+    val stage: String,
+    val referenceHigh: Double,
+    val referenceLow: Double,
+    val target1: Double,
+    val target2: Double,
+    val stopLoss: Double
 )
 
 /**
- * Searches the complete supplied historical series for two non-overlapping,
- * similarly shaped price movements. The caller supplies monthly candles when
- * the selected chart period is monthly.
+ * Searches the supplied historical monthly series for two non-overlapping,
+ * similarly shaped price movements. Price levels are measured from the
+ * second matched segment and are historical/theoretical, not live signals.
  */
 object MirrorPatternScanner {
     fun scan(input: List<Candle>): MirrorPatternResult? {
         // Bound the workload to the latest 30 years of monthly candles.
-        // This prevents UI freezes while retaining a broad historical sample.
         val data = input.asSequence().filter {
-            it.date.isNotBlank() && it.close.isFinite() && it.close > 0.0
+            it.date.isNotBlank() && it.close.isFinite() && it.close > 0.0 &&
+                it.high.isFinite() && it.low.isFinite() && it.high >= it.low && it.low > 0.0
         }.sortedBy { it.date }.toList().takeLast(360)
         if (data.size < 25) return null
 
@@ -55,8 +60,27 @@ object MirrorPatternScanner {
                     if (correlation < 0.78) continue
 
                     val similarity = (correlation * 100.0).toInt().coerceIn(0, 100)
+                    val segmentHigh = second.maxOf { it.high }
+                    val segmentLow = second.minOf { it.low }
+                    val range = segmentHigh - segmentLow
+                    if (!range.isFinite() || range <= 0.0) continue
                     val direction = if (second.last().close >= second.first().close) "صاعد" else "هابط"
-                    val candidate = MirrorPatternResult(direction, similarity, "مكتمل على الشارت التاريخي")
+                    val target1: Double
+                    val target2: Double
+                    val stop: Double
+                    if (direction == "صاعد") {
+                        target1 = segmentHigh + range
+                        target2 = segmentHigh + range * 1.618
+                        stop = segmentLow
+                    } else {
+                        target1 = (segmentLow - range).coerceAtLeast(0.0)
+                        target2 = (segmentLow - range * 1.618).coerceAtLeast(0.0)
+                        stop = segmentHigh
+                    }
+                    val candidate = MirrorPatternResult(
+                        direction, similarity, "مكتمل على الشارت التاريخي",
+                        segmentHigh, segmentLow, target1, target2, stop
+                    )
                     if (best == null || candidate.similarityPct > best.similarityPct) best = candidate
                 }
             }
