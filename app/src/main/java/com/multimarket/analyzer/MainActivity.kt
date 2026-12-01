@@ -1119,7 +1119,13 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                                 Text("التشابه: ${mirrorPattern.similarityPct}%", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             Text("الحالة: ${mirrorPattern.stage}", color = Muted, fontSize = 10.sp)
-                            Text("نموذج تجريبي للتوضيح فقط، ولا يدخل في التقييم الفني أو التوصيات.", color = Muted, fontSize = 9.sp)
+                            Spacer(Modifier.height(7.dp))
+                            Text("المستويات السعرية النظرية للحركة المرآتية:", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("الهدف الأول: ${money(mirrorPattern.target1)}", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("الهدف الثاني: ${money(mirrorPattern.target2)}", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("وقف إبطال النموذج: ${money(mirrorPattern.stopLoss)}", color = Red, fontSize = 11.sp)
+                            Text("النطاق المرجعي: ${money(mirrorPattern.referenceLow)} – ${money(mirrorPattern.referenceHigh)}", color = Muted, fontSize = 10.sp)
+                            Text("الأهداف إسقاط حسابي لمدى الحركة المرآتية التاريخية (1.0 و1.618)، وليست إشارة دخول حالية. النموذج تجريبي ولا يدخل في التقييم الفني أو التوصيات.", color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
                         }
                     }
                 }
