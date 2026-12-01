@@ -1459,12 +1459,16 @@ private fun classicPatternBilingualName(name: String): String {
 private fun rememberDoubleTapZoomModifier(): Modifier {
     var zoomed by remember { mutableStateOf(false) }
     var offsetX by remember { mutableFloatStateOf(0f) }
+    var offsetY by remember { mutableFloatStateOf(0f) }
     return Modifier
         .pointerInput(Unit) {
             detectTapGestures(
                 onDoubleTap = {
                     zoomed = !zoomed
-                    if (!zoomed) offsetX = 0f
+                    if (!zoomed) {
+                        offsetX = 0f
+                        offsetY = 0f
+                    }
                 }
             )
         }
@@ -1473,15 +1477,18 @@ private fun rememberDoubleTapZoomModifier(): Modifier {
                 if (zoomed) {
                     change.consume()
                     offsetX += dragAmount.x
+                    offsetY += dragAmount.y
                 }
             }
         }
         .graphicsLayer {
             val scale = if (zoomed) 1.8f else 1f
-            val maxOffset = size.width * (scale - 1f) / 2f
+            val maxOffsetX = size.width * (scale - 1f) / 2f
+            val maxOffsetY = size.height * (scale - 1f) / 2f
             scaleX = scale
             scaleY = scale
-            translationX = offsetX.coerceIn(-maxOffset, maxOffset)
+            translationX = offsetX.coerceIn(-maxOffsetX, maxOffsetX)
+            translationY = offsetY.coerceIn(-maxOffsetY, maxOffsetY)
             clip = true
         }
 }
