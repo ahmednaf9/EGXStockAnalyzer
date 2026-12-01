@@ -1,3 +1,4 @@
+# Mirror pattern branch build trigger
 name: Android Release Preview
 on:
   workflow_dispatch:
