@@ -1106,7 +1106,8 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                         Text("لماذا حصل السهم على هذا التقييم؟ " + marketReport.reasonSummary, color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
                     }
                 }
-                val mirrorPattern = remember(reportCandles) { MirrorPatternScanner.scan(reportCandles) }
+                val monthlyMirrorCandles = remember(candles) { aggregateCandles(candles, "شهري") }
+                val mirrorPattern = remember(monthlyMirrorCandles) { MirrorPatternScanner.scan(monthlyMirrorCandles) }
                 if (mirrorPattern != null) {
                     SectionTitle("النموذج المرآتي — Mirror Pattern")
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
