@@ -1518,11 +1518,6 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
                 Text("الهدف النظري: ${money(pattern.targetSuccess)}",color=Green,fontSize=10.sp,fontWeight=FontWeight.Bold)
                 Text("مستوى الإلغاء: ${money(pattern.targetFailure)}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
             }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("احتمال النجاح: ${pattern.bulkowskiSuccessRatePct?.let { String.format(Locale.US, "%.1f%%", it) } ?: "غير متاح"}",color=Green,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text("احتمال الفشل: ${pattern.bulkowskiFailureRatePct?.let { String.format(Locale.US, "%.1f%%", it) } ?: "غير متاح"}",color=Red,fontSize=10.sp,fontWeight=FontWeight.Bold)
-            }
-            Text(pattern.bulkowskiStatsNote, color=Muted, fontSize=9.sp)
         }
     }
 }
