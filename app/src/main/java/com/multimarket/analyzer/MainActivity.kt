@@ -1487,7 +1487,7 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFBFDFC)), shape=RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             Text("رسم النموذج على حركة السهم (آخر ${data.size} شمعة)", color=Navy, fontSize=11.sp, fontWeight=FontWeight.Bold)
-            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(205.dp)) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(205.dp))) {
                 val left=8f; val right=size.width-8f; val top=10f; val bottom=size.height-8f
                 val plotH=bottom-top; val dx=(right-left)/data.size; val bw=(dx*.55f).coerceAtLeast(2f)
                 fun y(v:Double)=bottom-((v-low)/range).toFloat()*plotH
@@ -1562,7 +1562,7 @@ private fun PatternPriceChart(data: List<Candle>, pattern: CandlestickPattern) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFBFDFC)), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             Text("خريطة النموذج والمستهدفات السعرية", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(220.dp)) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(220.dp))) {
                 val left = 8f
                 val right = size.width - 66f
                 val top = 12f
@@ -1664,7 +1664,7 @@ private fun PriceTrendChart(data: List<Candle>) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("الرسم البياني للشموع اليابانية", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(210.dp)) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(210.dp))) {
                 val dx = size.width / data.size
                 val bodyWidth = (dx * 0.62f).coerceAtLeast(2f)
                 fun y(price: Double) = size.height - ((price - low) / range).toFloat() * size.height
