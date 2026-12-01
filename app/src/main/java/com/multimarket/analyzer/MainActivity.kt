@@ -1106,6 +1106,22 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                         Text("لماذا حصل السهم على هذا التقييم؟ " + marketReport.reasonSummary, color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
                     }
                 }
+                val mirrorPattern = remember(reportCandles) { MirrorPatternScanner.scan(reportCandles) }
+                if (mirrorPattern != null) {
+                    SectionTitle("النموذج المرآتي — Mirror Pattern")
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text("تم رصد تشابه مرآتي بين حركتين سعريتين متتاليتين.", color = Navy, fontSize = 11.sp)
+                            Spacer(Modifier.height(5.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("الاتجاه: ${mirrorPattern.direction}", color = if (mirrorPattern.direction == "صاعد") Green else Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("التشابه: ${mirrorPattern.similarityPct}%", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("الحالة: ${mirrorPattern.stage}", color = Muted, fontSize = 10.sp)
+                            Text("نموذج تجريبي للتوضيح فقط، ولا يدخل في التقييم الفني أو التوصيات.", color = Muted, fontSize = 9.sp)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 SectionTitle("النماذج الكلاسيكية")
                 val classicData = reportCandles
