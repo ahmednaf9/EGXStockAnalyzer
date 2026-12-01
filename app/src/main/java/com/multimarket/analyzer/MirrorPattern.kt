@@ -11,47 +11,53 @@ data class MirrorPatternResult(
 )
 
 /**
- * Experimental detector for vertically mirrored consecutive price swings.
- * It is intentionally separate from the classical-pattern scanner and does
- * not contribute to the technical score or trading recommendations.
+ * Searches the complete supplied historical series for two non-overlapping,
+ * similarly shaped price movements. The caller supplies monthly candles when
+ * the selected chart period is monthly.
  */
 object MirrorPatternScanner {
     fun scan(input: List<Candle>): MirrorPatternResult? {
         val data = input.filter {
-            it.close.isFinite() && it.close > 0.0
-        }.takeLast(180)
+            it.date.isNotBlank() && it.close.isFinite() && it.close > 0.0
+        }.sortedBy { it.date }
         if (data.size < 25) return null
 
         var best: MirrorPatternResult? = null
-        val maxWindow = minOf(30, (data.size - 1) / 2)
+        val maxWindow = minOf(30, data.size / 2)
         for (window in 12..maxWindow) {
-            val split = data.size - window
-            val first = data.subList(split - window, split)
-            val second = data.subList(split, data.size)
-            val firstReturns = first.zipWithNext { a, b -> ln(b.close / a.close) }
-            val secondReturns = second.zipWithNext { a, b -> ln(b.close / a.close) }
-            if (firstReturns.size != secondReturns.size) continue
+            val lastStart = data.size - window
+            for (firstStart in 0..(lastStart - window)) {
+                val first = data.subList(firstStart, firstStart + window)
+                val firstReturns = first.zipWithNext { a, b -> ln(b.close / a.close) }
+                val amplitudeA = firstReturns.sumOf { abs(it) }
+                if (amplitudeA <= 0.0001) continue
 
-            val a = firstReturns
-            val b = secondReturns
-            val meanA = a.average()
-            val meanB = b.average()
-            val numerator = a.indices.sumOf { (a[it] - meanA) * (b[it] - meanB) }
-            val denominatorA = a.sumOf { (it - meanA) * (it - meanA) }
-            val denominatorB = b.sumOf { (it - meanB) * (it - meanB) }
-            val denominator = sqrt(denominatorA * denominatorB)
-            if (denominator <= 0.0) continue
-            val correlation = (numerator / denominator).coerceIn(-1.0, 1.0)
-            val amplitudeA = a.sumOf { abs(it) }
-            val amplitudeB = b.sumOf { abs(it) }
-            if (amplitudeA <= 0.0001 || amplitudeB <= 0.0001) continue
-            val amplitudeRatio = amplitudeB / amplitudeA
-            if (correlation < 0.82 || amplitudeRatio !in 0.45..2.20) continue
+                for (secondStart in (firstStart + window)..lastStart) {
+                    val second = data.subList(secondStart, secondStart + window)
+                    val secondReturns = second.zipWithNext { a, b -> ln(b.close / a.close) }
+                    val amplitudeB = secondReturns.sumOf { abs(it) }
+                    if (amplitudeB <= 0.0001) continue
+                    val amplitudeRatio = amplitudeB / amplitudeA
+                    if (amplitudeRatio !in 0.35..2.85) continue
 
-            val similarity = (correlation * 100.0).toInt().coerceIn(0, 100)
-            val direction = if (second.last().close > second.first().close) "صاعد" else "هابط"
-            val candidate = MirrorPatternResult(direction, similarity, "تشابه مرآتي مرصود")
-            if (best == null || candidate.similarityPct > best.similarityPct) best = candidate
+                    val meanA = firstReturns.average()
+                    val meanB = secondReturns.average()
+                    val numerator = firstReturns.indices.sumOf {
+                        (firstReturns[it] - meanA) * (secondReturns[it] - meanB)
+                    }
+                    val varianceA = firstReturns.sumOf { (it - meanA) * (it - meanA) }
+                    val varianceB = secondReturns.sumOf { (it - meanB) * (it - meanB) }
+                    val denominator = sqrt(varianceA * varianceB)
+                    if (denominator <= 0.0) continue
+                    val correlation = (numerator / denominator).coerceIn(-1.0, 1.0)
+                    if (correlation < 0.78) continue
+
+                    val similarity = (correlation * 100.0).toInt().coerceIn(0, 100)
+                    val direction = if (second.last().close >= second.first().close) "صاعد" else "هابط"
+                    val candidate = MirrorPatternResult(direction, similarity, "مكتمل على الشارت التاريخي")
+                    if (best == null || candidate.similarityPct > best.similarityPct) best = candidate
+                }
+            }
         }
         return best
     }
