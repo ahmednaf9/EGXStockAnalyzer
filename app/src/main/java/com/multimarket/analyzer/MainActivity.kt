@@ -1508,7 +1508,8 @@ private fun ClassicPatternChart(data: List<Candle>, pattern: ClassicPatternResul
 
     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFBFDFC)), shape=RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
-            Text("رسم النموذج على حركة السهم (آخر ${data.size} شمعة)", color=Navy, fontSize=11.sp, fontWeight=FontWeight.Bold)\n            Text("قرّب بإصبعين واسحب لتحريك الرسم — انقر مرتين لإعادة الضبط", color=Muted, fontSize=9.sp)
+            Text("رسم النموذج على حركة السهم (آخر ${data.size} شمعة)", color=Navy, fontSize=11.sp, fontWeight=FontWeight.Bold)
+            Text("قرّب بإصبعين واسحب لتحريك الرسم — انقر مرتين لإعادة الضبط", color=Muted, fontSize=9.sp)
             Canvas(Modifier.fillMaxWidth().height(205.dp).then(rememberChartZoomModifier())) {
                 val left=8f; val right=size.width-8f; val top=10f; val bottom=size.height-8f
                 val plotH=bottom-top; val dx=(right-left)/data.size; val bw=(dx*.55f).coerceAtLeast(2f)
@@ -1588,7 +1589,8 @@ private fun PatternPriceChart(data: List<Candle>, pattern: CandlestickPattern) {
     val confirmationIndex = pattern.confirmationDate?.let { date -> data.indexOfLast { it.date == date } } ?: -1
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFBFDFC)), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
-            Text("خريطة النموذج والمستهدفات السعرية", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)\n            Text("قرّب بإصبعين واسحب لتحريك الرسم — انقر مرتين لإعادة الضبط", color = Muted, fontSize = 9.sp)
+            Text("خريطة النموذج والمستهدفات السعرية", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("قرّب بإصبعين واسحب لتحريك الرسم — انقر مرتين لإعادة الضبط", color = Muted, fontSize = 9.sp)
             Canvas(Modifier.fillMaxWidth().height(220.dp).then(rememberChartZoomModifier())) {
                 val left = 8f
                 val right = size.width - 66f
@@ -1690,7 +1692,8 @@ private fun PriceTrendChart(data: List<Candle>) {
     val range = (high - low).coerceAtLeast(0.000001)
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Text("الرسم البياني للشموع اليابانية", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)\n            Text("قرّب بإصبعين واسحب لتحريك الرسم — انقر مرتين لإعادة الضبط", color = Muted, fontSize = 9.sp)
+            Text("الرسم البياني للشموع اليابانية", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("قرّب بإصبعين واسحب لتحريك الرسم — انقر مرتين لإعادة الضبط", color = Muted, fontSize = 9.sp)
             Canvas(Modifier.fillMaxWidth().height(210.dp).then(rememberChartZoomModifier())) {
                 val dx = size.width / data.size
                 val bodyWidth = (dx * 0.62f).coerceAtLeast(2f)
