@@ -33,7 +33,7 @@ object MirrorPatternScanner {
             if (firstReturns.size != secondReturns.size) continue
 
             val a = firstReturns
-            val b = secondReturns.map { -it }
+            val b = secondReturns
             val meanA = a.average()
             val meanB = b.average()
             val numerator = a.indices.sumOf { (a[it] - meanA) * (b[it] - meanB) }
