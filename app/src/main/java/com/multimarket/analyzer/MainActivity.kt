@@ -1005,22 +1005,41 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 }
                 Spacer(Modifier.height(12.dp))
                 SectionTitle("المؤشرات الفنية وما توضحه")
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Metric("RSI 14 (القوة النسبية)", one(a.rsi), Modifier.weight(1f),
-                        if (a.rsi < 45.0) Red else if (a.rsi >= 55.0) Green else Amber)
-                    Metric("SMA 20 (متوسط 20)", a.sma20?.let(::money) ?: "—", Modifier.weight(1f),
-                        a.sma20?.let { if (a.last.close >= it) Green else Red } ?: Muted)
-                    Metric("SMA 50 (متوسط 50)", a.sma50?.let(::money) ?: "—", Modifier.weight(1f),
-                        a.sma50?.let { if (a.last.close >= it) Green else Red } ?: Muted)
+                val rsiState = when {
+                    a.rsi > 70.0 -> "تشبع شرائي: ارتفع ضغط الشراء وقد يتعرض السهم لتصحيح."
+                    a.rsi >= 55.0 -> "قوة إيجابية: المشترون لديهم أفضلية والسهم يميل للصعود."
+                    a.rsi > 45.0 -> "توازن: تقارب قوة الشراء والبيع دون اتجاه واضح."
+                    a.rsi >= 30.0 -> "ضعف نسبي: البائعون لديهم أفضلية والسهم يميل للضعف."
+                    else -> "تشبع بيعي: ضغط البيع مرتفع وقد يظهر ارتداد، دون ضمان حدوثه."
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Metric("MACD", a.macd?.let(::money) ?: "—", Modifier.weight(1f),
-                        a.macd?.let { if (it >= 0.0) Green else Red } ?: Muted)
-                    Metric("إشارة MACD", a.macdSignal?.let(::money) ?: "—", Modifier.weight(1f),
-                        a.macdSignal?.let { if (it >= 0.0) Green else Red } ?: Muted)
-                    Metric("ATR 14", money(a.atr), Modifier.weight(1f), Muted)
-                }
+                val sma20State = a.sma20?.let { if (a.last.close > it) "السعر أعلى من المتوسط: أداء آخر جلسة أقوى من متوسط 20 جلسة." else if (a.last.close < it) "السعر أقل من المتوسط: أداء آخر جلسة أضعف من متوسط 20 جلسة." else "السعر يساوي المتوسط: توازن حول متوسط 20 جلسة." } ?: "لا تتوفر بيانات كافية لحساب المتوسط."
+                val sma50State = a.sma50?.let { if (a.last.close > it) "السعر أعلى من المتوسط: الاتجاه المتوسط يميل للإيجابية." else if (a.last.close < it) "السعر أقل من المتوسط: الاتجاه المتوسط يميل للسلبية." else "السعر يساوي المتوسط: توازن حول متوسط 50 جلسة." } ?: "لا تتوفر بيانات كافية لحساب المتوسط."
+                val macdState = a.macd?.let { if (it > 0.0) "أعلى من الصفر: الزخم العام إيجابي." else if (it < 0.0) "أقل من الصفر: الزخم العام سلبي." else "عند الصفر: لا توجد أفضلية واضحة للزخم." } ?: "غير متاح."
+                val signalState = if (a.macd != null && a.macdSignal != null) when {
+                    a.macd > a.macdSignal -> "MACD أعلى من خط الإشارة: الزخم يتحسن وقد يدعم الصعود."
+                    a.macd < a.macdSignal -> "MACD أقل من خط الإشارة: الزخم يضعف وقد يدعم الهبوط."
+                    else -> "المؤشران متساويان: لا توجد أفضلية واضحة."
+                } else "غير متاح."
+                IndicatorGuide("RSI 14 – القوة النسبية", one(a.rsi), rsiState,
+                    listOf("أعلى من 70" to "تشبع شرائي", "من 50 إلى 70" to "قوة إيجابية", "حول 50" to "توازن", "من 30 إلى أقل من 50" to "ضعف نسبي", "أقل من 30" to "تشبع بيعي"),
+                    when { a.rsi > 70.0 -> Red; a.rsi >= 55.0 -> Green; a.rsi > 45.0 -> Amber; a.rsi >= 30.0 -> Red; else -> Amber })
+                IndicatorGuide("SMA 20 – المتوسط المتحرك القصير", a.sma20?.let(::money) ?: "غير متاح", sma20State,
+                    listOf("السعر أعلى من المتوسط" to "اتجاه قصير إيجابي", "السعر أقل من المتوسط" to "اتجاه قصير سلبي", "السعر قريب من المتوسط" to "اختبار للمتوسط وقد يتحدد الاتجاه بعد تجاوزه أو الارتداد منه"),
+                    a.sma20?.let { if (a.last.close > it) Green else if (a.last.close < it) Red else Amber } ?: Muted)
+                IndicatorGuide("SMA 50 – المتوسط المتحرك المتوسط", a.sma50?.let(::money) ?: "غير متاح", sma50State,
+                    listOf("السعر أعلى من المتوسط" to "الاتجاه المتوسط إيجابي", "السعر أقل من المتوسط" to "الاتجاه المتوسط سلبي", "السعر قريب من المتوسط" to "اختبار مستوى قد يعمل دعماً أو مقاومة"),
+                    a.sma50?.let { if (a.last.close > it) Green else if (a.last.close < it) Red else Amber } ?: Muted)
+                IndicatorGuide("MACD – مؤشر الزخم", a.macd?.let(::money) ?: "غير متاح", macdState,
+                    listOf("أكبر من صفر" to "زخم إيجابي يميل للصعود", "أقل من صفر" to "زخم سلبي يميل للهبوط", "يقترب من الصفر صعوداً" to "تحسن محتمل في الزخم", "يقترب من الصفر هبوطاً" to "ضعف محتمل في الزخم"),
+                    a.macd?.let { if (it > 0.0) Green else if (it < 0.0) Red else Amber } ?: Muted)
+                IndicatorGuide("MACD Signal – خط الإشارة", a.macdSignal?.let(::money) ?: "غير متاح", signalState,
+                    listOf("MACD أعلى من Signal" to "الزخم يتحسن وإشارة لاحتمال الصعود", "MACD أقل من Signal" to "الزخم يضعف وإشارة لاحتمال الهبوط", "المؤشران متساويان" to "توازن في الزخم"),
+                    if (a.macd != null && a.macdSignal != null) if (a.macd > a.macdSignal) Green else if (a.macd < a.macdSignal) Red else Amber else Muted)
+                IndicatorGuide("ATR 14 – متوسط التذبذب", money(a.atr),
+                    "يقيس متوسط مدى حركة السهم، ولا يحدد اتجاهه صعوداً أو هبوطاً.",
+                    listOf("ارتفاعه مقارنة بالفترات السابقة" to "تذبذب أكبر وحركة سعرية أوسع ومخاطرة أعلى", "انخفاضه مقارنة بالفترات السابقة" to "تذبذب أقل وحركة سعرية أهدأ", "ثباته نسبياً" to "مستوى التذبذب مستقر نسبياً"),
+                    Muted)
+
                 Spacer(Modifier.height(12.dp))
                 SectionTitle("حجم التداول وحركة السعر")
                 val liquidityText = when {
@@ -1713,6 +1732,37 @@ private fun PriceTrendChart(data: List<Candle>) {
 private fun SectionTitle(title: String) {
     Text(title, color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(7.dp))
+}
+
+@Composable
+private fun IndicatorGuide(
+    title: String,
+    value: String,
+    currentInterpretation: String,
+    rows: List<Pair<String, String>>,
+    stateColor: Color
+) {
+    Card(
+        Modifier.fillMaxWidth().padding(bottom = 7.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(11.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(value, color = stateColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(5.dp))
+            Text("الحالة الحالية: $currentInterpretation", color = stateColor, fontSize = 11.sp, lineHeight = 17.sp)
+            Spacer(Modifier.height(7.dp))
+            rows.forEach { (range, meaning) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+                    Text(range, color = Navy, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.9f))
+                    Text(meaning, color = Muted, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.weight(1.1f))
+                }
+            }
+        }
+    }
 }
 
 @Composable
