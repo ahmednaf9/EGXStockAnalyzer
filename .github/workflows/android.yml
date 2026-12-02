@@ -2,7 +2,7 @@ name: Android Release Preview
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/build343-organized-ui-preview" ]
     paths:
       - "app/**"
       - "*.gradle.kts"
