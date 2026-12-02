@@ -929,6 +929,7 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 Spacer(Modifier.height(8.dp))
                 Text("هذه قراءة تعليمية آلية للبيانات التاريخية وليست توصية شراء أو بيع أو ضمانًا للربح.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
                 Spacer(Modifier.height(12.dp))
+                // Build 343 preview: render all five detected levels in each card.
                 SectionTitle("مناطق الدعم والمقاومة")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Metric("الدعوم الأقرب", a.supports.joinToString("\n") { money(it) }.ifBlank { "غير متاح" }, Modifier.weight(1f))
