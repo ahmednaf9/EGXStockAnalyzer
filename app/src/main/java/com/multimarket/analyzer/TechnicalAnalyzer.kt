@@ -158,7 +158,9 @@ object TechnicalAnalyzer {
             else -> "عرضي / غير مؤكد"
         }
 
-        val recent = rows.takeLast(120)
+        // Use a wider structural window, then group nearby pivots into price zones.
+        // The grouping tolerance adapts to the instrument's current volatility.
+        val recent = rows.takeLast(180)
         val pivotLows = mutableListOf<Double>()
         val pivotHighs = mutableListOf<Double>()
         for (i in 2 until recent.size - 2) {
@@ -169,10 +171,18 @@ object TechnicalAnalyzer {
             if ((i - 2 until i).all { recent[it].high <= high } &&
                 (i + 1..i + 2).all { recent[it].high <= high }) pivotHighs.add(high)
         }
-        val supports = clusterLevels(pivotLows.filter { it < last.close }, descending = true)
-            .take(3)
-        val resistances = clusterLevels(pivotHighs.filter { it > last.close }, descending = false)
-            .take(3)
+        val zoneTolerance = (atr / last.close.coerceAtLeast(0.000001) * 0.35)
+            .coerceIn(0.004, 0.012)
+        val supports = clusterLevels(
+            pivotLows.filter { it.isFinite() && it > 0.0 && it < last.close },
+            descending = true,
+            tolerancePercent = zoneTolerance
+        ).take(3)
+        val resistances = clusterLevels(
+            pivotHighs.filter { it.isFinite() && it > last.close },
+            descending = false,
+            tolerancePercent = zoneTolerance
+        ).take(3)
 
         val patterns = detectPatterns(rows)
         val recentPatterns = detectRecentPatterns(rows)
@@ -534,17 +544,35 @@ object TechnicalAnalyzer {
         )
     }
 
-    private fun clusterLevels(values: List<Double>, descending: Boolean): List<Double> {
-        val sorted = if (descending) values.sortedDescending() else values.sorted()
+    private fun clusterLevels(
+        values: List<Double>,
+        descending: Boolean,
+        tolerancePercent: Double
+    ): List<Double> {
+        val sorted = values.filter { it.isFinite() && it > 0.0 }.sorted()
+        if (sorted.isEmpty()) return emptyList()
+
         val groups = mutableListOf<MutableList<Double>>()
         for (value in sorted) {
             val group = groups.lastOrNull()
-            val center = group?.average() ?: value
-            if (group == null || abs(value - center) / center.coerceAtLeast(0.000001) > 0.006) {
+            // Median is less sensitive than average to an isolated long wick.
+            val center = group?.sorted()?.let { it[it.size / 2] } ?: value
+            val distance = abs(value - center) / center.coerceAtLeast(0.000001)
+            if (group == null || distance > tolerancePercent) {
                 groups.add(mutableListOf(value))
-            } else group.add(value)
+            } else {
+                group.add(value)
+            }
         }
-        return groups.map { it.average() }
+
+        // Preserve nearest-first ordering for the current price while using
+        // the median as the representative level of each zone.
+        val levels = groups.map { group ->
+            val ordered = group.sorted()
+            ordered[ordered.size / 2]
+        }
+        return if (descending) levels.filter { it < (values.maxOrNull() ?: Double.MAX_VALUE) }.sortedDescending()
+        else levels.sorted()
     }
 
     private fun detectRecentPatterns(rows: List<Candle>): List<CandlestickPattern> {
