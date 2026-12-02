@@ -571,8 +571,7 @@ object TechnicalAnalyzer {
             val ordered = group.sorted()
             ordered[ordered.size / 2]
         }
-        return if (descending) levels.filter { it < (values.maxOrNull() ?: Double.MAX_VALUE) }.sortedDescending()
-        else levels.sorted()
+        return if (descending) levels.sortedDescending() else levels.sorted()
     }
 
     private fun detectRecentPatterns(rows: List<Candle>): List<CandlestickPattern> {
