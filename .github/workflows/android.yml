@@ -2,7 +2,7 @@ name: Android Release Preview
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/metastock-import", "feature/three-valleys-river", "feature/pattern-status-volume-risk", "feature/double-tap-chart-zoom", "feature/build330-indicator-explanations", "feature/build340-unified-final-rating", "feature/build341-six-indicator-table", "feature/build342-support-resistance" ]
+    branches: [ "main", "feature/metastock-import", "feature/three-valleys-river", "feature/pattern-status-volume-risk", "feature/double-tap-chart-zoom", "feature/build330-indicator-explanations", "feature/build340-unified-final-rating", "feature/build341-six-indicator-table", "feature/build342-support-resistance", "feature/build343-support-resistance-strength" ]
     paths:
       - "app/**"
       - "*.gradle.kts"
