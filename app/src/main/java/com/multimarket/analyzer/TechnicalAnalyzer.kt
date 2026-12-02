@@ -28,11 +28,13 @@ data class Analysis(
     val supports: List<Double>,
     val resistances: List<Double>,
     val rsi: Double,
+    val ema30: Double?,
     val sma20: Double?,
     val sma50: Double?,
     val macd: Double?,
     val macdSignal: Double?,
     val atr: Double,
+    val atrPrevious: Double,
     val bbLower: Double,
     val bbUpper: Double,
     val trend: String,
@@ -132,6 +134,13 @@ object TechnicalAnalyzer {
             atrValue = (atrValue * 13.0 + trueRanges[i]) / 14.0
         }
         val atr = atrValue.coerceAtLeast(0.000001)
+        val previousTrueRanges = trueRanges.dropLast(1)
+        var previousAtrValue = previousTrueRanges.take(14).average()
+        for (i in 14 until previousTrueRanges.size) {
+            previousAtrValue = (previousAtrValue * 13.0 + previousTrueRanges[i]) / 14.0
+        }
+        val atrPrevious = previousAtrValue.coerceAtLeast(0.000001)
+        val ema30 = emaSeries(closes, 30).lastOrNull()
         val s20 = sma(closes, 20)
         val s50 = sma(closes, 50)
         val last20 = closes.takeLast(20)
@@ -513,8 +522,8 @@ object TechnicalAnalyzer {
             else -> "المخاطر الفنية مرتفعة أو الاتجاه غير مناسب؛ تجنب فتح مركز جديد حتى تتحسن الإشارات ويثبت السعر دعمه."
         }
         return Analysis(
-            last, supports, resistances, rsi, s20, s50, macd, macdSignal,
-            atr, bbLower, bbUpper, trend, patterns, recentPatterns,
+            last, supports, resistances, rsi, ema30, s20, s50, macd, macdSignal,
+            atr, atrPrevious, bbLower, bbUpper, trend, patterns, recentPatterns,
             listOf(shortTarget, mediumTarget, longTarget), stop, score, label,
             technicalClassification, executionRecommendation,
             volumeRatio, rr, parts, rows.size, avgVolume > 0.0 && last.volume > 0.0,
