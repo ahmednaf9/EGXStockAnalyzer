@@ -9,6 +9,8 @@ data class ScorePart(val name: String, val points: Int, val maxPoints: Int)
 private data class LevelTouch(val price: Double, val index: Int, val volumeRatio: Double)
 private data class LevelZone(val price: Double, val strength: Double, val touches: Int)
 
+data class LevelAssessment(val price: Double, val status: String, val detail: String)
+
 data class CandlestickPattern(
     val name: String,
     val date: String,
@@ -30,6 +32,8 @@ data class Analysis(
     val last: Candle,
     val supports: List<Double>,
     val resistances: List<Double>,
+    val supportAssessments: List<LevelAssessment>,
+    val resistanceAssessments: List<LevelAssessment>,
     val rsi: Double,
     val ema30: Double?,
     val sma20: Double?,
@@ -207,9 +211,50 @@ object TechnicalAnalyzer {
         val avgVolume = priorVolumes.average()
         val volumeRatio = if (avgVolume > 0.0 && last.volume > 0.0) last.volume / avgVolume else 0.0
 
+        // Assess levels from closing prices, not intraday wicks alone.
+        // Breakouts need two consecutive closes or one decisive close with volume confirmation.
+        fun assessSupport(level: Double): LevelAssessment {
+            val band = maxOf(atr * 0.25, level * 0.004)
+            val status = when {
+                last.close < level - band -> "دعم مكسور بإغلاق"
+                last.low <= level + band && last.close > level + band -> "اختبار ناجح مبدئيًا"
+                abs(last.close - level) <= band -> "اختبار الدعم جارٍ"
+                else -> "دعم قائم"
+            }
+            val detail = when (status) {
+                "دعم مكسور بإغلاق" -> "أغلق السعر أسفل نطاق الدعم؛ راقب استمرار الإغلاق تحته أو استعادة المستوى."
+                "اختبار ناجح مبدئيًا" -> "لامس نطاق الدعم ثم أغلق فوقه؛ يلزم استمرار الثبات لتأكيد الارتداد."
+                "اختبار الدعم جارٍ" -> "السعر داخل نطاق الاختبار؛ لا يُعد الارتداد مؤكدًا بعد."
+                else -> "لا يظهر كسر بإغلاق في الجلسة الأخيرة."
+            }
+            return LevelAssessment(level, status, detail)
+        }
+        fun assessResistance(level: Double): LevelAssessment {
+            val band = maxOf(atr * 0.25, level * 0.004)
+            val recentCloses = rows.takeLast(3).map { it.close }
+            val twoClosesAbove = recentCloses.size >= 2 && recentCloses.takeLast(2).all { it > level + band }
+            val decisiveClose = last.close > level + band + atr * 0.25 && volumeRatio >= 1.3
+            val status = when {
+                twoClosesAbove || decisiveClose -> "اختراق مؤكد مبدئيًا"
+                last.close > level + band -> "اختراق مبدئي يحتاج تأكيد"
+                last.high >= level - band && last.close < level - band -> "رفض من المقاومة"
+                abs(last.close - level) <= band -> "اختبار المقاومة جارٍ"
+                else -> "مقاومة قائمة"
+            }
+            val detail = when (status) {
+                "اختراق مؤكد مبدئيًا" -> "الإغلاق تجاوز نطاق المقاومة مع تحقق شرط التأكيد السعري أو الحجمي؛ راقب إعادة الاختبار."
+                "اختراق مبدئي يحتاج تأكيد" -> "إغلاق واحد فوق النطاق لا يكفي وحده؛ انتظر إغلاقًا إضافيًا أو تأكيدًا بالحجم."
+                "رفض من المقاومة" -> "وصل السعر إلى نطاق المقاومة ثم أغلق دونه؛ قد يستمر الضغط البيعي."
+                "اختبار المقاومة جارٍ" -> "السعر يختبر نطاق المقاومة؛ لم يظهر اختراق مؤكد بعد."
+                else -> "لم يظهر اختراق بإغلاق في الجلسة الأخيرة."
+            }
+            return LevelAssessment(level, status, detail)
+        }
+        val supportAssessments = supports.map(::assessSupport)
+        val resistanceAssessments = resistances.map(::assessResistance)
+
         val nearestSupport = supports.firstOrNull()
-        val nearestResistance = resistances.firstOrNull()
-        val stop = ((nearestSupport?.minus(atr * 0.2)) ?: (last.close - atr * 1.5))
+        val nearestResistance = resistances.firstOrNull()        val stop = ((nearestSupport?.minus(atr * 0.2)) ?: (last.close - atr * 1.5))
             .coerceAtLeast(0.000001)
         val shortTarget = nearestResistance ?: (last.close + atr * 1.5)
         val mediumTarget = resistances.getOrNull(1)
@@ -549,7 +594,7 @@ object TechnicalAnalyzer {
             else -> "المخاطر الفنية مرتفعة أو الاتجاه غير مناسب؛ تجنب فتح مركز جديد حتى تتحسن الإشارات ويثبت السعر دعمه."
         }
         return Analysis(
-            last, supports, resistances, rsi, ema30, s20, s50, macd, macdSignal,
+            last, supports, resistances, supportAssessments, resistanceAssessments, rsi, ema30, s20, s50, macd, macdSignal,
             atr, atrPrevious, bbLower, bbUpper, trend, patterns, recentPatterns,
             listOf(shortTarget, mediumTarget, longTarget), stop, score, label,
             technicalClassification, executionRecommendation,
