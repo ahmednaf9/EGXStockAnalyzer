@@ -221,15 +221,26 @@ object TechnicalAnalyzer {
         // Breakouts need two consecutive closes or one decisive close with volume confirmation.
         fun assessSupport(level: Double): LevelAssessment {
             val band = maxOf(atr * 0.25, level * 0.004)
+            val recentCloses = rows.takeLast(3).map { it.close }
+            val twoClosesBelow = recentCloses.size >= 2 &&
+                recentCloses.takeLast(2).all { it < level - band }
+            val decisiveClose = last.close < level - band - atr * 0.25 && volumeRatio >= 1.3
+            val reclaimed = recentCloses.size >= 2 &&
+                recentCloses[recentCloses.lastIndex - 1] < level - band &&
+                last.close > level + band
             val status = when {
-                last.close < level - band -> "دعم مكسور بإغلاق"
+                reclaimed -> "استعادة الدعم بعد كسر مبدئي"
+                twoClosesBelow || decisiveClose -> "كسر دعم مؤكد مبدئيًا"
+                last.close < level - band -> "كسر مبدئي يحتاج تأكيد"
                 last.low <= level + band && last.close > level + band -> "اختبار ناجح مبدئيًا"
                 abs(last.close - level) <= band -> "اختبار الدعم جارٍ"
                 else -> "دعم قائم"
             }
             val detail = when (status) {
-                "دعم مكسور بإغلاق" -> "أغلق السعر أسفل نطاق الدعم؛ راقب استمرار الإغلاق تحته أو استعادة المستوى."
-                "اختبار ناجح مبدئيًا" -> "لامس نطاق الدعم ثم أغلق فوقه؛ يلزم استمرار الثبات لتأكيد الارتداد."
+                "استعادة الدعم بعد كسر مبدئي" -> "عاد الإغلاق أعلى نطاق الدعم بعد إغلاق سابق أسفله؛ هذا يقلل موثوقية الكسر ويشير إلى احتمال كسر كاذب."
+                "كسر دعم مؤكد مبدئيًا" -> "إغلاقان متتاليان أسفل النطاق أو إغلاق حاسم مصحوب بحجم تداول مرتفع نسبيًا؛ راقب إعادة اختبار الدعم كمقاومة."
+                "كسر مبدئي يحتاج تأكيد" -> "إغلاق واحد أسفل النطاق لا يكفي وحده؛ انتظر إغلاقًا إضافيًا أو استعادة المستوى."
+                "اختبار ناجح مبدئيًا" -> "لامس السعر نطاق الدعم ثم أغلق فوقه؛ يلزم استمرار الثبات لتأكيد الارتداد."
                 "اختبار الدعم جارٍ" -> "السعر داخل نطاق الاختبار؛ لا يُعد الارتداد مؤكدًا بعد."
                 else -> "لا يظهر كسر بإغلاق في الجلسة الأخيرة."
             }
