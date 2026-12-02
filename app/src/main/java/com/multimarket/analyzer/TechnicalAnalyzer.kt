@@ -193,13 +193,13 @@ object TechnicalAnalyzer {
             descending = true,
             tolerancePercent = zoneTolerance,
             latestIndex = rows.lastIndex
-        ).take(3)
+        ).take(5)
         val resistances = clusterLevels(
             pivotHighs.filter { it.price.isFinite() && it.price > last.close },
             descending = false,
             tolerancePercent = zoneTolerance,
             latestIndex = rows.lastIndex
-        ).take(3)
+        ).take(5)
 
         val patterns = detectPatterns(rows)
         val recentPatterns = detectRecentPatterns(rows)
@@ -594,7 +594,7 @@ object TechnicalAnalyzer {
 
         // Keep the strongest zones, but return them in price order from the
         // current quote outward so existing UI and trade-plan logic stay valid.
-        val strongest = zones.sortedByDescending { it.strength }.take(3)
+        val strongest = zones.sortedByDescending { it.strength }.take(5)
         return if (descending) strongest.map { it.price }.sortedDescending()
         else strongest.map { it.price }.sorted()
     }
