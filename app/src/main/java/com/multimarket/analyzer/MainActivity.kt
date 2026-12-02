@@ -934,6 +934,25 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                     Metric("الدعوم الأقرب", a.supports.joinToString("\n") { money(it) }.ifBlank { "غير متاح" }, Modifier.weight(1f))
                     Metric("المقاومات الأقرب", a.resistances.joinToString("\n") { money(it) }.ifBlank { "غير متاح" }, Modifier.weight(1f))
                 }
+                Spacer(Modifier.height(7.dp))
+                Text("حالة مناطق الدعم", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (a.supportAssessments.isEmpty()) Text("لا توجد مناطق دعم تاريخية واضحة.", color = Muted, fontSize = 11.sp)
+                a.supportAssessments.forEach { level ->
+                    Text("${money(level.price)} — ${level.status}", color = if (level.status.contains("مكسور")) Red else Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(level.detail, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Text("حالة مناطق المقاومة", color = Amber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (a.resistanceAssessments.isEmpty()) Text("لا توجد مناطق مقاومة تاريخية واضحة.", color = Muted, fontSize = 11.sp)
+                a.resistanceAssessments.forEach { level ->
+                    val statusColor = when {
+                        level.status.contains("مؤكد") -> Green
+                        level.status.contains("رفض") -> Red
+                        else -> Amber
+                    }
+                    Text("${money(level.price)} — ${level.status}", color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(level.detail, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
                 Spacer(Modifier.height(12.dp))
                 SectionTitle("المؤشرات الفنية الستة")
                 val nearEma30 = a.ema30?.let { kotlin.math.abs(a.last.close - it) / it <= 0.005 } ?: false
