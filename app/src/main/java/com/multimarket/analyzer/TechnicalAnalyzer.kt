@@ -6,7 +6,7 @@ import kotlin.math.sqrt
 
 data class ScorePart(val name: String, val points: Int, val maxPoints: Int)
 
-private data class LevelTouch(val price: Double, val index: Int, val volumeRatio: Double)
+private data class LevelTouch(val price: Double, val index: Int, val volumeRatio: Double, val reactionAtr: Double = 0.0)
 private data class LevelZone(val price: Double, val strength: Double, val touches: Int)
 
 data class LevelAssessment(val price: Double, val status: String, val detail: String)
@@ -181,11 +181,17 @@ object TechnicalAnalyzer {
                 (candle.volume / typicalVolume).coerceIn(0.0, 3.0) else 1.0
             if ((i - 2 until i).all { recent[it].low >= low } &&
                 (i + 1..i + 2).all { recent[it].low >= low }) {
-                pivotLows.add(LevelTouch(low, recentStart + i, relativeVolume))
+                val reactionEnd = (i + 6).coerceAtMost(recent.size)
+                val reactionClose = recent.subList(i + 1, reactionEnd).maxOfOrNull { it.close } ?: low
+                val reactionAtr = ((reactionClose - low) / atr).coerceIn(0.0, 3.0)
+                pivotLows.add(LevelTouch(low, recentStart + i, relativeVolume, reactionAtr))
             }
             if ((i - 2 until i).all { recent[it].high <= high } &&
                 (i + 1..i + 2).all { recent[it].high <= high }) {
-                pivotHighs.add(LevelTouch(high, recentStart + i, relativeVolume))
+                val reactionEnd = (i + 6).coerceAtMost(recent.size)
+                val reactionClose = recent.subList(i + 1, reactionEnd).minOfOrNull { it.close } ?: high
+                val reactionAtr = ((high - reactionClose) / atr).coerceIn(0.0, 3.0)
+                pivotHighs.add(LevelTouch(high, recentStart + i, relativeVolume, reactionAtr))
             }
         }
         val zoneTolerance = (atr / last.close.coerceAtLeast(0.000001) * 0.35)
@@ -635,14 +641,23 @@ object TechnicalAnalyzer {
                 20.0 * (1.0 - age.toDouble() / 180.0).coerceIn(0.0, 1.0)
             }.average()
             val volumeScore = group.map { 8.0 * (it.volumeRatio - 1.0).coerceIn(0.0, 2.0) }.average()
-            LevelZone(medianPrice, touchScore + recencyScore + volumeScore, group.size)
+            // Reward pivots that produced a meaningful close-based reaction,
+            // not just a one-candle wick touch.
+            val reactionScore = group.map { 6.0 * it.reactionAtr.coerceIn(0.0, 3.0) }.average()
+            LevelZone(medianPrice, touchScore + recencyScore + volumeScore + reactionScore, group.size)
         }
 
-        // Keep the strongest zones, but return them in price order from the
-        // current quote outward so existing UI and trade-plan logic stay valid.
-        val strongest = zones.sortedByDescending { it.strength }.take(3)
-        return if (descending) strongest.map { it.price }.sortedDescending()
-        else strongest.map { it.price }.sorted()
+        // Always retain the nearest structural zone, then add the strongest
+        // remaining zones. This avoids hiding an actionable nearby level merely
+        // because a distant historical zone has a higher raw score.
+        val nearest = if (descending) zones.maxByOrNull { it.price }
+            else zones.minByOrNull { it.price }
+        val selected = (listOfNotNull(nearest) +
+            zones.sortedByDescending { it.strength }.filter { it !== nearest })
+            .distinctBy { it.price }
+            .take(3)
+        return if (descending) selected.map { it.price }.sortedDescending()
+        else selected.map { it.price }.sorted()
     }
 
     private fun detectRecentPatterns(rows: List<Candle>): List<CandlestickPattern> {
