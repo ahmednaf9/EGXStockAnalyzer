@@ -817,8 +817,8 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 val breakoutBuy = nearestResistance?.plus(a.atr * 0.2) ?: (a.last.close + a.atr * 0.5)
                 val supportBuy = nearestSupport?.let { it + a.atr * 0.2 }
                 val breakdownExit = nearestSupport?.minus(a.atr * 0.2) ?: a.invalidation
-                val supportText = a.supports.take(3).joinToString(" - ") { money(it) }.ifBlank { "غير متاح" }
-                val resistanceText = a.resistances.take(3).joinToString(" - ") { money(it) }.ifBlank { "غير متاح" }
+                val supportText = a.supports.take(5).joinToString(" - ") { money(it) }.ifBlank { "غير متاح" }
+                val resistanceText = a.resistances.take(5).joinToString(" - ") { money(it) }.ifBlank { "غير متاح" }
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     shape = RoundedCornerShape(16.dp)
