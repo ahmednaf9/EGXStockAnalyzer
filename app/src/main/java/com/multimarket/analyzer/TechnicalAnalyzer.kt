@@ -254,7 +254,8 @@ object TechnicalAnalyzer {
         val resistanceAssessments = resistances.map(::assessResistance)
 
         val nearestSupport = supports.firstOrNull()
-        val nearestResistance = resistances.firstOrNull()        val stop = ((nearestSupport?.minus(atr * 0.2)) ?: (last.close - atr * 1.5))
+        val nearestResistance = resistances.firstOrNull()
+        val stop = ((nearestSupport?.minus(atr * 0.2)) ?: (last.close - atr * 1.5))
             .coerceAtLeast(0.000001)
         val shortTarget = nearestResistance ?: (last.close + atr * 1.5)
         val mediumTarget = resistances.getOrNull(1)
