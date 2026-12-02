@@ -938,7 +938,12 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 Text("حالة مناطق الدعم", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 if (a.supportAssessments.isEmpty()) Text("لا توجد مناطق دعم تاريخية واضحة.", color = Muted, fontSize = 11.sp)
                 a.supportAssessments.forEach { level ->
-                    Text("${money(level.price)} — ${level.status}", color = if (level.status.contains("مكسور")) Red else Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    val supportStatusColor = when {
+                        level.status.contains("كسر") -> Red
+                        level.status.contains("اختبار") -> Amber
+                        else -> Green
+                    }
+                    Text("${money(level.price)} — ${level.status}", color = supportStatusColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(level.detail, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
                 Spacer(Modifier.height(5.dp))
@@ -947,7 +952,7 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 a.resistanceAssessments.forEach { level ->
                     val statusColor = when {
                         level.status.contains("مؤكد") -> Green
-                        level.status.contains("رفض") -> Red
+                        level.status.contains("رفض") || level.status.contains("فشل") -> Red
                         else -> Amber
                     }
                     Text("${money(level.price)} — ${level.status}", color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
