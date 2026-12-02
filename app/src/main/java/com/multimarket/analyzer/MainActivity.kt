@@ -744,122 +744,72 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 Text("الفترة الزمنية للتحليل: ${period}",color=Muted,fontSize=11.sp)
 
                 Spacer(Modifier.height(12.dp))
-                SectionTitle("التقييم الفني النهائي وأسبابه")
+                SectionTitle("التقييم الفني النهائي")
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                        Text("التقييم الفني النهائي للسهم", color = Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(7.dp))
-                        Text("مدى توافق المؤشرات الفنية", color = Muted, fontSize = 12.sp)
-                        val classificationColor = when (a.technicalClassification) {
-                            "قوي جداً", "قوي", "إيجابي" -> Green
-                            "ضعيف", "ضعيف جداً" -> Red
-                            else -> Amber
-                        }
-                        Text(a.technicalClassification, color = classificationColor, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                        Spacer(Modifier.height(4.dp))
-                        Text(a.technicalClassificationReason, color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
-                        Spacer(Modifier.height(9.dp))
-                        Text("الخلاصة العملية: كيف تُقرأ الإشارات حاليًا؟", color = Muted, fontSize = 12.sp)
-                        val recommendationColor = when (a.executionRecommendation) {
-                            "شراء", "شراء تدريجي" -> Green
-                            "تجنب" -> Red
-                            else -> Amber
-                        }
-                        Text(a.executionRecommendation, color = recommendationColor, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Text(a.executionRecommendationReason, color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
-                        Text("هذه خلاصة آلية مبنية على المؤشرات والمستويات المتاحة، وليست أمرًا بتنفيذ صفقة.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            "نسبة العائد المحتمل إلى المخاطرة: ${a.riskReward?.let { String.format(java.util.Locale.US, "%.2f", it) + " إلى 1" } ?: "غير متاحة"} — أي مقارنة الهدف المحتمل بالمسافة إلى مستوى إبطال السيناريو، وليست ضمانًا للربح.",
-                            color = Muted, fontSize = 11.sp
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("مدى توافق المؤشرات الفنية مع بعضها", color = Muted, fontSize = 11.sp)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("التوصية الفنية الموحدة", color = Muted, fontSize = 12.sp)
+                                Text(
+                                    a.executionRecommendation,
+                                    color = recommendationColor(a.executionRecommendation),
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(a.scoreLabel, color = scoreColor(a.scoreLabel), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
                             Text(
-                                a.finalRating,
-                                color = finalRatingColor(a.finalRating),
-                                fontSize = 22.sp,
+                                "${a.score} / 100",
+                                color = scoreColor(a.scoreLabel),
+                                fontSize = 25.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }
-                        Text(
-                            (if (a.finalRatingScore > 0) "+" else "") + a.finalRatingScore + " / 100",
-                            color = finalRatingColor(a.finalRating),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { ((a.finalRatingScore + 100) / 200f).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(7.dp),
-                        color = finalRatingColor(a.finalRating),
-                        trackColor = Page
-                    )
-                    Spacer(Modifier.height(9.dp))
-                    Text(a.finalRatingReason, color = Navy, fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(8.dp))
-                    a.finalRatingFactors.forEach { factor ->
-                        Text("• $factor", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
-                    }
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        "التصنيف قراءة فنية آلية وليست أمر شراء أو بيع أو ضمانًا للربح.",
-                        color = Muted, fontSize = 10.sp, lineHeight = 15.sp
-                    )
-                }
-            }
-                Spacer(Modifier.height(12.dp))
-
-
-                Spacer(Modifier.height(14.dp))
-                Spacer(Modifier.height(9.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("التقييم الفني العام (من 100) — مجموع نقاط عدة عوامل فنية", color = Muted, fontSize = 12.sp)
-                                Text("${a.score} / 100", color = scoreColor(a.scoreLabel), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                            Text(a.scoreLabel, color = scoreColor(a.scoreLabel), fontWeight = FontWeight.Bold)
-                        }
+                        Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(
-                            progress = { a.score / 100f },
+                            progress = { (a.score / 100f).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().height(8.dp),
                             color = scoreColor(a.scoreLabel),
                             trackColor = Page
                         )
                         Spacer(Modifier.height(9.dp))
-                        Text(
-                            if (a.sessions < 50) "عدد الجلسات: ${a.sessions}. أقل من 50 جلسة؛ لذلك لا يتوفر SMA 50 (متوسط آخر 50 جلسة)، ويظل التقييم الفني مبدئيًا." else "عدد الجلسات: ${a.sessions} جلسة${if (a.volumeAvailable) " • بيانات حجم التداول متاحة" else " • بيانات حجم التداول غير مكتملة؛ لذلك لا يمكن الاعتماد عليها لتأكيد الإشارات"}",
-                            color = Amber, fontSize = 11.sp, lineHeight = 16.sp
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(a.scoreInterpretation, color = scoreColor(a.scoreLabel), fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+                        Text(a.scoreInterpretation, color = Navy, fontSize = 12.sp, lineHeight = 18.sp)
                         Spacer(Modifier.height(7.dp))
+                        Text(a.executionRecommendationReason, color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
+                        Spacer(Modifier.height(9.dp))
+                        Text("تفاصيل الدرجة الفنية", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         a.scoreParts.forEach { part ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(part.name, Modifier.weight(1f), color = Navy, fontSize = 11.sp)
                                 Text("${part.points}/${part.maxPoints}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            if (a.sessions < 50) "عدد الجلسات: ${a.sessions}. أقل من 50 جلسة؛ لذلك لا يتوفر SMA 50 ويظل التقييم مبدئيًا."
+                            else "عدد الجلسات: ${a.sessions} جلسة • " + if (a.volumeAvailable) "بيانات حجم التداول متاحة" else "بيانات حجم التداول غير مكتملة ولا تؤكد الإشارات",
+                            color = Amber, fontSize = 11.sp, lineHeight = 16.sp
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "تم توحيد الدرجة والتصنيف والتوصية في هذا التقييم. قراءة التجميع أو التصريف أدناه معلومة مساندة وليست تقييمًا فنيًا ثانيًا. التقييم آلي وليس أمرًا بتنفيذ صفقة أو ضمانًا للربح.",
+                            color = Muted, fontSize = 10.sp, lineHeight = 15.sp
+                        )
                     }
                 }
-
                 Spacer(Modifier.height(12.dp))
+
                 SectionTitle("ملخص حالة السهم")
                 val nearestSupport = a.supports.firstOrNull()
                 val nearestResistance = a.resistances.firstOrNull()
@@ -874,35 +824,16 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text("هل تميل حركة السهم للشراء أم للبيع؟", color = Muted, fontSize = 11.sp)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                a.marketState,
-                                Modifier.weight(1f),
-                                color = marketStateColor(a.marketState),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                if (a.marketState == "غير محسوم") "—" else
-                                    "${if (a.marketStateScore > 0) "+" else ""}${a.marketStateScore}/100",
-                                color = marketStateColor(a.marketState),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        Text("قراءة مساندة لحركة السعر وحجم التداول", color = Muted, fontSize = 11.sp)
+                        Text(
+                            a.marketState,
+                            color = marketStateColor(a.marketState),
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         Spacer(Modifier.height(5.dp))
-                        Text("قوة الإشارة: ${a.marketStateStrength}", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("وضوح القراءة: ${a.marketStateStrength}", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
-                        if (a.marketState != "غير محسوم") {
-                            LinearProgressIndicator(
-                                progress = { (kotlin.math.abs(a.marketStateScore) / 100f).coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().height(6.dp),
-                                color = marketStateColor(a.marketState),
-                                trackColor = Page
-                            )
-                            Spacer(Modifier.height(7.dp))
-                        }
                         Text("المعنى ببساطة", color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(a.marketStateInterpretation, color = marketStateColor(a.marketState), fontSize = 12.sp, lineHeight = 18.sp)
                         Spacer(Modifier.height(5.dp))
