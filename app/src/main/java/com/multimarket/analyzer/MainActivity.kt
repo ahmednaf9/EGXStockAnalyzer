@@ -1774,8 +1774,23 @@ private fun PriceTrendChart(data: List<Candle>) {
 
 @Composable
 private fun SectionTitle(title: String) {
-    Text(title, color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(7.dp))
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            title,
+            color = Navy,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 21.sp
+        )
+        Spacer(Modifier.height(5.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Color(0xFFDCE4EC))
+        )
+        Spacer(Modifier.height(7.dp))
+    }
 }
 
 @Composable
