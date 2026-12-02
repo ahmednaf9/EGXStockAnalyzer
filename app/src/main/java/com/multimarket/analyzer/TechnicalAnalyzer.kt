@@ -6,6 +6,9 @@ import kotlin.math.sqrt
 
 data class ScorePart(val name: String, val points: Int, val maxPoints: Int)
 
+private data class LevelTouch(val price: Double, val index: Int, val volumeRatio: Double)
+private data class LevelZone(val price: Double, val strength: Double, val touches: Int)
+
 data class CandlestickPattern(
     val name: String,
     val date: String,
@@ -160,28 +163,42 @@ object TechnicalAnalyzer {
 
         // Use a wider structural window, then group nearby pivots into price zones.
         // The grouping tolerance adapts to the instrument's current volatility.
-        val recent = rows.takeLast(180)
-        val pivotLows = mutableListOf<Double>()
-        val pivotHighs = mutableListOf<Double>()
+        val recentStart = (rows.size - 180).coerceAtLeast(0)
+        val recent = rows.drop(recentStart)
+        val baselineVolumes = recent.map { it.volume }.filter { it.isFinite() && it > 0.0 }
+        val typicalVolume = baselineVolumes.average().takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        val pivotLows = mutableListOf<LevelTouch>()
+        val pivotHighs = mutableListOf<LevelTouch>()
         for (i in 2 until recent.size - 2) {
-            val low = recent[i].low
-            val high = recent[i].high
+            val candle = recent[i]
+            val low = candle.low
+            val high = candle.high
+            val relativeVolume = if (typicalVolume > 0.0 && candle.volume > 0.0)
+                (candle.volume / typicalVolume).coerceIn(0.0, 3.0) else 1.0
             if ((i - 2 until i).all { recent[it].low >= low } &&
-                (i + 1..i + 2).all { recent[it].low >= low }) pivotLows.add(low)
+                (i + 1..i + 2).all { recent[it].low >= low }) {
+                pivotLows.add(LevelTouch(low, recentStart + i, relativeVolume))
+            }
             if ((i - 2 until i).all { recent[it].high <= high } &&
-                (i + 1..i + 2).all { recent[it].high <= high }) pivotHighs.add(high)
+                (i + 1..i + 2).all { recent[it].high <= high }) {
+                pivotHighs.add(LevelTouch(high, recentStart + i, relativeVolume))
+            }
         }
         val zoneTolerance = (atr / last.close.coerceAtLeast(0.000001) * 0.35)
             .coerceIn(0.004, 0.012)
+        // Rank zones by repeated reactions, recency and relative volume, then
+        // display the strongest nearby zones in nearest-first order.
         val supports = clusterLevels(
-            pivotLows.filter { it.isFinite() && it > 0.0 && it < last.close },
+            pivotLows.filter { it.price.isFinite() && it.price > 0.0 && it.price < last.close },
             descending = true,
-            tolerancePercent = zoneTolerance
+            tolerancePercent = zoneTolerance,
+            latestIndex = rows.lastIndex
         ).take(3)
         val resistances = clusterLevels(
-            pivotHighs.filter { it.isFinite() && it > last.close },
+            pivotHighs.filter { it.price.isFinite() && it.price > last.close },
             descending = false,
-            tolerancePercent = zoneTolerance
+            tolerancePercent = zoneTolerance,
+            latestIndex = rows.lastIndex
         ).take(3)
 
         val patterns = detectPatterns(rows)
@@ -545,33 +562,41 @@ object TechnicalAnalyzer {
     }
 
     private fun clusterLevels(
-        values: List<Double>,
+        values: List<LevelTouch>,
         descending: Boolean,
-        tolerancePercent: Double
+        tolerancePercent: Double,
+        latestIndex: Int
     ): List<Double> {
-        val sorted = values.filter { it.isFinite() && it > 0.0 }.sorted()
+        val sorted = values.filter { it.price.isFinite() && it.price > 0.0 }.sortedBy { it.price }
         if (sorted.isEmpty()) return emptyList()
 
-        val groups = mutableListOf<MutableList<Double>>()
-        for (value in sorted) {
+        val groups = mutableListOf<MutableList<LevelTouch>>()
+        for (touch in sorted) {
             val group = groups.lastOrNull()
-            // Median is less sensitive than average to an isolated long wick.
-            val center = group?.sorted()?.let { it[it.size / 2] } ?: value
-            val distance = abs(value - center) / center.coerceAtLeast(0.000001)
-            if (group == null || distance > tolerancePercent) {
-                groups.add(mutableListOf(value))
-            } else {
-                group.add(value)
-            }
+            val orderedPrices = group?.map { it.price }?.sorted()
+            val center = orderedPrices?.get(orderedPrices.size / 2) ?: touch.price
+            val distance = abs(touch.price - center) / center.coerceAtLeast(0.000001)
+            if (group == null || distance > tolerancePercent) groups.add(mutableListOf(touch))
+            else group.add(touch)
         }
 
-        // Preserve nearest-first ordering for the current price while using
-        // the median as the representative level of each zone.
-        val levels = groups.map { group ->
-            val ordered = group.sorted()
-            ordered[ordered.size / 2]
+        val zones = groups.map { group ->
+            val prices = group.map { it.price }.sorted()
+            val medianPrice = prices[prices.size / 2]
+            val touchScore = minOf(group.size, 5) * 12.0
+            val recencyScore = group.map {
+                val age = (latestIndex - it.index).coerceAtLeast(0)
+                20.0 * (1.0 - age.toDouble() / 180.0).coerceIn(0.0, 1.0)
+            }.average()
+            val volumeScore = group.map { 8.0 * (it.volumeRatio - 1.0).coerceIn(0.0, 2.0) }.average()
+            LevelZone(medianPrice, touchScore + recencyScore + volumeScore, group.size)
         }
-        return if (descending) levels.sortedDescending() else levels.sorted()
+
+        // Keep the strongest zones, but return them in price order from the
+        // current quote outward so existing UI and trade-plan logic stay valid.
+        val strongest = zones.sortedByDescending { it.strength }.take(3)
+        return if (descending) strongest.map { it.price }.sortedDescending()
+        else strongest.map { it.price }.sorted()
     }
 
     private fun detectRecentPatterns(rows: List<Candle>): List<CandlestickPattern> {
