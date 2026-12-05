@@ -1493,6 +1493,7 @@ private fun classicPatternBilingualName(name: String): String {
         "القمة الأنبوبية (Pipe Top)" to "Pipe Top",
         "نموذج ثلاث دفعات — قمة (Three Drives)" to "Three Drives Top",
         "نموذج ثلاث دفعات — قاع (Three Drives)" to "Three Drives Bottom",
+        "نموذج القرش (Shark Harmonic Pattern)" to "Shark Harmonic Pattern",
         "ABCD (نموذج فيبوناتشي)" to "ABCD Pattern",
         "الجزيرة الانعكاسية الهابطة (Island)" to "Bearish Island Reversal",
         "الجزيرة الانعكاسية الصاعدة (Island)" to "Bullish Island Reversal",
