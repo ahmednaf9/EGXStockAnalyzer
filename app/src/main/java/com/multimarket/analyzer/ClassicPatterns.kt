@@ -1520,7 +1520,13 @@ object ClassicPatternScanner {
                     }
                     val lines = points.zipWithNext().map { (first, second) ->
                         PatternChartLine(first.index, first.price, second.index, second.price, "Shark")
-                    }
+                    }.toMutableList()
+                    val prz886 = if (bullish) o + ox * 0.114 else o - ox * 0.114
+                    val prz113 = if (bullish) o - ox * 0.13 else o + ox * 0.13
+                    val przLow = minOf(prz886, prz113)
+                    val przHigh = maxOf(prz886, prz113)
+                    lines += PatternChartLine(q[4].first, przLow, data.lastIndex, przLow, "PRZ 1.13")
+                    lines += PatternChartLine(q[4].first, przHigh, data.lastIndex, przHigh, "PRZ 0.886")
                     val explanation = if (bullish) {
                         "نموذج قرش توافقي صاعد وفق بنية O-X-A-B-C. ارتداد OA يساوي 38.2%-61.8% من OX، وامتداد XB يساوي 1.13-1.618 من XA، وامتداد BC يساوي 1.618-2.24 من AB، وتنتهي C داخل منطقة 0.886 إلى 1.13 المقاسة على OX. الهدف الأول تفاعل 50% من BC، والإبطال بتجاوز امتداد 1.13 أسفل O."
                     } else {
