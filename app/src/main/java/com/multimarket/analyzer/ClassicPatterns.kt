@@ -1461,6 +1461,88 @@ object ClassicPatternScanner {
                 "تقارب الافتتاح والإغلاق مع مدى سعري ملحوظ؛ لا يُعامل كإشارة شراء أو بيع دون تأكيد لاحق.")
         }
 
+        // Shark harmonic pattern (Scott Carney): scan the distinct O-X-A-B-C structure.
+        // Ratios are checked as measured legs, not by visual resemblance:
+        // OA/OX = 0.382-0.618; XB/XA = 1.13-1.618;
+        // BC/AB = 1.618-2.24; C completes in the 0.886 retracement to 1.13 extension zone of OX.
+        if (alternating.size >= 5) {
+            for (start in 0..(alternating.size - 5)) {
+                val q = alternating.subList(start, start + 5)
+                val types = q.map { it.second }
+                val bullish = types == listOf(false, true, false, true, false)
+                val bearish = types == listOf(true, false, true, false, true)
+                if (!bullish && !bearish) continue
+
+                val o = if (bullish) data[q[0].first].low else data[q[0].first].high
+                val x = if (bullish) data[q[1].first].high else data[q[1].first].low
+                val a = if (bullish) data[q[2].first].low else data[q[2].first].high
+                val b = if (bullish) data[q[3].first].high else data[q[3].first].low
+                val c = if (bullish) data[q[4].first].low else data[q[4].first].high
+
+                val ox = abs(x - o)
+                val xa = abs(a - x)
+                val oa = abs(a - o)
+                val xb = abs(b - x)
+                val ab = abs(b - a)
+                val bc = abs(c - b)
+                if (ox <= 0.0 || xa <= 0.0 || ab <= 0.0) continue
+
+                val oaRetracement = oa / ox
+                val xbExtension = xb / xa
+                val bcExtension = bc / ab
+                val completionRatio = if (bullish) (c - o) / ox else (o - c) / ox
+                val spacingValid = q.zipWithNext().all { (first, second) ->
+                    second.first - first.first in 2..35
+                }
+                val legsMaterial = ox >= last * 0.025 && xa >= last * 0.01 &&
+                    ab >= last * 0.015 && bc >= last * 0.02
+                val ratiosValid = oaRetracement in 0.382..0.618 &&
+                    xbExtension in 1.13..1.618 &&
+                    bcExtension in 1.618..2.24 &&
+                    completionRatio in -0.13..0.114
+
+                if (spacingValid && legsMaterial && ratiosValid) {
+                    val direction = if (bullish) "صاعد" else "هابط"
+                    // Carney describes the Shark as a reactive setup: the first
+                    // objective is the nearer 50% reaction/5-0 PRZ measure.
+                    val firstTarget = if (bullish) c + (b - c) * 0.50
+                        else c - (c - b) * 0.50
+                    // The 1.13 OX extension is the pattern's maximum stop boundary.
+                    val stopLimit = if (bullish) o - ox * 0.13 else o + ox * 0.13
+                    val ratioSummary = String.format(
+                        java.util.Locale.US,
+                        "OA/OX %.3f، XB/XA %.3f، BC/AB %.3f، ومنطقة C %.3f من OX",
+                        oaRetracement, xbExtension, bcExtension, completionRatio
+                    )
+                    val points = q.mapIndexed { index, pivot ->
+                        val price = listOf(o, x, a, b, c)[index]
+                        PatternChartPoint(pivot.first, price, listOf("O", "X", "A", "B", "C")[index])
+                    }
+                    val lines = points.zipWithNext().map { (first, second) ->
+                        PatternChartLine(first.index, first.price, second.index, second.price, "Shark")
+                    }
+                    val explanation = if (bullish) {
+                        "نموذج قرش توافقي صاعد وفق بنية O-X-A-B-C. ارتداد OA يساوي 38.2%-61.8% من OX، وامتداد XB يساوي 1.13-1.618 من XA، وامتداد BC يساوي 1.618-2.24 من AB، وتنتهي C داخل منطقة 0.886 إلى 1.13 المقاسة على OX. الهدف الأول تفاعل 50% من BC، والإبطال بتجاوز امتداد 1.13 أسفل O."
+                    } else {
+                        "نموذج قرش توافقي هابط وفق بنية O-X-A-B-C. ارتداد OA يساوي 38.2%-61.8% من OX، وامتداد XB يساوي 1.13-1.618 من XA، وامتداد BC يساوي 1.618-2.24 من AB، وتنتهي C داخل منطقة 0.886 إلى 1.13 المقاسة على OX. الهدف الأول تفاعل 50% من BC، والإبطال بتجاوز امتداد 1.13 أعلى O."
+                    }
+                    out += candidate(
+                        "نموذج القرش (Shark Harmonic Pattern)",
+                        direction,
+                        c,
+                        firstTarget,
+                        stopLimit,
+                        last,
+                        "$explanation النسب المحسوبة: $ratioSummary."
+                    ).copy(
+                        invalidation = stopLimit,
+                        chartPoints = points,
+                        chartLines = lines
+                    )
+                }
+            }
+        }
+
         // Keep the strongest instance of each pattern name, then suppress near-identical
         // directional alerts around practically the same trigger level.
         val bestByName = out.groupBy { it.name }.values.mapNotNull { group ->
