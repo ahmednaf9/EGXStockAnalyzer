@@ -1,4 +1,5 @@
 name: Android Release Preview
+# Build validation for shared engulfing candle rules.
 on:
   workflow_dispatch:
   push:
