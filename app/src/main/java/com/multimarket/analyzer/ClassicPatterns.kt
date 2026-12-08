@@ -1334,22 +1334,14 @@ object ClassicPatternScanner {
         val averageRecentRange = candleWindow.map { candleRange(it) }.average().coerceAtLeast(0.0000001)
 
         // Bullish/bearish engulfing: current real body engulfs the prior real body.
-        val bullishEngulfing = previousCandle.close < previousCandle.open &&
-            currentCandle.close > currentCandle.open &&
-            currentCandle.open <= previousCandle.close &&
-            currentCandle.close >= previousCandle.open &&
-            currentBody >= previousBody * 1.05 && priorTrendDown
+        val bullishEngulfing = EngulfingRules.isBullish(data, data.lastIndex)
         if (bullishEngulfing) {
             out += candidate("الابتلاع الشرائي (Bullish Engulfing)", "صاعد",
                 currentCandle.high, currentCandle.high + averageRecentRange * 1.8,
                 currentCandle.low, last,
                 "شمعة صاعدة ابتلعت جسم الشمعة السابقة بعد اتجاه هابط؛ التفعيل بإغلاق أعلى القمة.")
         }
-        val bearishEngulfing = previousCandle.close > previousCandle.open &&
-            currentCandle.close < currentCandle.open &&
-            currentCandle.open >= previousCandle.close &&
-            currentCandle.close <= previousCandle.open &&
-            currentBody >= previousBody * 1.05 && priorTrendUp
+        val bearishEngulfing = EngulfingRules.isBearish(data, data.lastIndex)
         if (bearishEngulfing) {
             out += candidate("الابتلاع البيعي (Bearish Engulfing)", "هابط",
                 currentCandle.low, currentCandle.low - averageRecentRange * 1.8,
