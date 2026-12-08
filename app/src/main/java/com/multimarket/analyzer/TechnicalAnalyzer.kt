@@ -67,6 +67,47 @@ data class Analysis(
     val finalRatingFactors: List<String>
 )
 
+/**
+ * Shared, context-aware engulfing rules used by both the classic-pattern
+ * detector and the recent-candlestick report.
+ */
+internal object EngulfingRules {
+    private fun valid(c: Candle): Boolean =
+        c.open.isFinite() && c.close.isFinite() && c.high.isFinite() && c.low.isFinite() &&
+            c.open > 0.0 && c.close > 0.0 && c.high >= maxOf(c.open, c.close) &&
+            c.low <= minOf(c.open, c.close)
+
+    fun isBullish(rows: List<Candle>, index: Int): Boolean {
+        if (index < 10 || index >= rows.size) return false
+        val previous = rows[index - 1]
+        val current = rows[index]
+        val trendReference = rows[index - 10].close
+        val priorTrendClose = previous.close
+        val previousBody = abs(previous.close - previous.open)
+        val currentBody = abs(current.close - current.open)
+        return valid(previous) && valid(current) &&
+            priorTrendClose < trendReference * 0.975 &&
+            previous.close < previous.open && current.close > current.open &&
+            current.open <= previous.close && current.close >= previous.open &&
+            previousBody > 0.0 && currentBody >= previousBody * 1.05
+    }
+
+    fun isBearish(rows: List<Candle>, index: Int): Boolean {
+        if (index < 10 || index >= rows.size) return false
+        val previous = rows[index - 1]
+        val current = rows[index]
+        val trendReference = rows[index - 10].close
+        val priorTrendClose = previous.close
+        val previousBody = abs(previous.close - previous.open)
+        val currentBody = abs(current.close - current.open)
+        return valid(previous) && valid(current) &&
+            priorTrendClose > trendReference * 1.025 &&
+            previous.close > previous.open && current.close < current.open &&
+            current.open >= previous.close && current.close <= previous.open &&
+            previousBody > 0.0 && currentBody >= previousBody * 1.05
+    }
+}
+
 object TechnicalAnalyzer {
 
     private fun dateSortKey(value: String): String {
@@ -609,12 +650,10 @@ object TechnicalAnalyzer {
                     candidates.add("شهاب محتمل" to "سلبي")
                 }
             }
-            if (candle.close > candle.open && previous.close < previous.open &&
-                candle.close >= previous.open && candle.open <= previous.close) {
+            if (EngulfingRules.isBullish(rows, i)) {
                 candidates.add("ابتلاع شرائي" to "إيجابي")
             }
-            if (candle.close < candle.open && previous.close > previous.open &&
-                candle.open >= previous.close && candle.close <= previous.open) {
+            if (EngulfingRules.isBearish(rows, i)) {
                 candidates.add("ابتلاع بيعي" to "سلبي")
             }
 
@@ -689,10 +728,10 @@ object TechnicalAnalyzer {
             result.add("إيجابي: شمعة مطرقة محتملة — قد تشير إلى محاولة ارتداد بعد هبوط، وتحتاج إلى تأكيد")
         if (upperShadow >= body * 2.0 && lowerShadow <= body * 0.8 && c.close < c.open)
             result.add("سلبي: شمعة شهاب محتملة — قد تشير إلى ضعف الصعود بعد ارتفاع، وتحتاج إلى تأكيد")
-        if (c.close > c.open && p.close < p.open && c.close >= p.open && c.open <= p.close)
-            result.add("إيجابي: نموذج ابتلاع شرائي محتمل — قد يعكس زيادة قوة المشترين")
-        if (c.close < c.open && p.close > p.open && c.open >= p.close && c.close <= p.open)
-            result.add("سلبي: نموذج ابتلاع بيعي محتمل — قد يعكس زيادة قوة البائعين")
+        if (EngulfingRules.isBullish(rows, rows.lastIndex))
+            result.add("إيجابي: نموذج ابتلاع شرائي محتمل — ابتلاع كامل لجسم الشمعة السابقة بعد اتجاه هابط")
+        if (EngulfingRules.isBearish(rows, rows.lastIndex))
+            result.add("سلبي: نموذج ابتلاع بيعي محتمل — ابتلاع كامل لجسم الشمعة السابقة بعد اتجاه صاعد")
         if (result.isEmpty()) result.add("لم يرصد البرنامج نموذج شموع أساسيًا واضحًا في آخر جلسة")
         return result
     }
