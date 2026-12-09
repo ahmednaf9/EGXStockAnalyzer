@@ -38,6 +38,7 @@ data class Analysis(
     val atr: Double,
     val atrPrevious: Double,
     val bbLower: Double,
+    val bbMiddle: Double,
     val bbUpper: Double,
     val trend: String,
     val patterns: List<String>,
@@ -586,7 +587,7 @@ object TechnicalAnalyzer {
         }
         return Analysis(
             last, supports, resistances, rsi, ema30, s20, s50, macd, macdSignal,
-            atr, atrPrevious, bbLower, bbUpper, trend, patterns, recentPatterns,
+            atr, atrPrevious, bbLower, bbMean, bbUpper, trend, patterns, recentPatterns,
             listOf(shortTarget, mediumTarget, longTarget), stop, score, label,
             technicalClassification, executionRecommendation,
             volumeRatio, rr, parts, rows.size, avgVolume > 0.0 && last.volume > 0.0,
