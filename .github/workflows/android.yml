@@ -3,7 +3,7 @@ name: Android Release Preview
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/metastock-import", "feature/three-valleys-river", "feature/pattern-status-volume-risk", "feature/double-tap-chart-zoom", "feature/build330-indicator-explanations", "feature/build340-unified-final-rating", "feature/build341-six-indicator-table", "feature/build342-support-resistance", "feature/build343-support-resistance-strength", "feature/build343-five-support-resistance-levels", "feature/build352-restore-old-level-method", "feature/add-shark-harmonic-pattern", "feature/shark-engulfing-consistent-rules" ]
+    branches: [ "main", "feature/metastock-import", "feature/three-valleys-river", "feature/pattern-status-volume-risk", "feature/double-tap-chart-zoom", "feature/build330-indicator-explanations", "feature/build340-unified-final-rating", "feature/build341-six-indicator-table", "feature/build342-support-resistance", "feature/build343-support-resistance-strength", "feature/build343-five-support-resistance-levels", "feature/build352-restore-old-level-method", "feature/add-shark-harmonic-pattern", "feature/shark-engulfing-consistent-rules", "feature/bollinger-bands-display" ]
     paths:
       - "app/**"
       - "*.gradle.kts"
