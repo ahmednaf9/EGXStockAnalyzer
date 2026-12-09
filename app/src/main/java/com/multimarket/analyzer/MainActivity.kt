@@ -908,7 +908,7 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                                PriceTrendChart(aggregateCandles(candles, period))
+                PriceTrendChart(aggregateCandles(candles, period))
 
                 SectionTitle("ملخص التحليل الفني")
                 ResultCard(
@@ -1000,7 +1000,28 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                     atrChange < -0.03 -> "ATR ينخفض مقارنة بالقراءة السابقة؛ حركة السعر أهدأ والتذبذب أقل."
                     else -> "ATR مستقر نسبياً مقارنة بالقراءة السابقة؛ مستوى التذبذب لم يتغير كثيراً."
                 }
+                val bollingerColor = when {
+                    a.last.close > a.bbUpper -> Red
+                    a.last.close < a.bbLower -> Green
+                    a.last.close > a.bbMiddle -> Green
+                    a.last.close < a.bbMiddle -> Red
+                    else -> Amber
+                }
+                val bollingerState = when {
+                    a.last.close > a.bbUpper -> "الإغلاق أعلى الحد العلوي: قوة سعرية أو امتداد للحركة؛ ليست إشارة بيع تلقائية."
+                    a.last.close < a.bbLower -> "الإغلاق أسفل الحد السفلي: ضغط بيعي مرتفع؛ لا يعني شراء تلقائياً دون تأكيد ارتداد."
+                    a.last.close > a.bbMiddle -> "السعر بين الخط الأوسط والحد العلوي: ميل إيجابي نسبيًا."
+                    a.last.close < a.bbMiddle -> "السعر بين الخط الأوسط والحد السفلي: ميل سلبي نسبيًا."
+                    else -> "السعر عند الخط الأوسط: توازن حول متوسط 20 جلسة."
+                }
                 val indicatorRows = listOf(
+                    Triple("Bollinger Bands", money(a.bbMiddle), bollingerColor to when {
+                        a.last.close > a.bbUpper -> "فوق الحد العلوي"
+                        a.last.close < a.bbLower -> "تحت الحد السفلي"
+                        a.last.close > a.bbMiddle -> "فوق المتوسط"
+                        a.last.close < a.bbMiddle -> "تحت المتوسط"
+                        else -> "عند المتوسط"
+                    }),
                     Triple("RSI 14", one(a.rsi), rsiColor to when {
                         a.rsi > 70.0 -> "تشبع شرائي"
                         a.rsi in 48.0..52.0 -> "متوازن"
@@ -1066,6 +1087,9 @@ fun AnalyzerScreen(importFile: (Uri) -> ImportedStockFile) {
                 Spacer(Modifier.height(10.dp))
                 Text("شرح كل مؤشر وقراءة حالته", color = Navy, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
+                IndicatorGuide("Bollinger Bands – نطاقات بولينجر", "${money(a.bbLower)} | ${money(a.bbMiddle)} | ${money(a.bbUpper)}", bollingerState,
+                    listOf("الحد العلوي" to "المتوسط المتحرك 20 جلسة + انحرافين معياريين.", "الخط الأوسط" to "المتوسط المتحرك البسيط لآخر 20 جلسة.", "الحد السفلي" to "المتوسط المتحرك 20 جلسة − انحرافين معياريين.", "ملاحظة" to "ملامسة الحدود لا تعني شراء أو بيع تلقائياً؛ تُقرأ مع الاتجاه وحركة السعر."),
+                    bollingerColor)
                 IndicatorGuide("RSI 14 – مؤشر القوة النسبية", one(a.rsi), rsiState,
                     listOf("أعلى من 70" to "تشبع شرائي؛ احتمال تصحيح بعد صعود قوي.", "من 50 إلى 70" to "قوة إيجابية وأفضلية نسبية للمشترين.", "حول 50" to "توازن نسبي بين الشراء والبيع.", "من 30 إلى أقل من 50" to "ضعف نسبي وأفضلية للبائعين.", "أقل من 30" to "تشبع بيعي؛ قد يظهر ارتداد دون ضمان."),
                     rsiColor)
@@ -1745,13 +1769,27 @@ private fun PatternPriceChart(data: List<Candle>, pattern: CandlestickPattern) {
 @Composable
 private fun PriceTrendChart(data: List<Candle>) {
     if (data.isEmpty()) return
-    val low = data.minOf { it.low }
-    val high = data.maxOf { it.high }
+    val bands = data.mapIndexed { index, _ ->
+        if (index < 19) null else {
+            val window = data.subList(index - 19, index + 1).map { it.close }
+            val middle = window.average()
+            val variance = window.map { (it - middle) * (it - middle) }.average()
+            val deviation = kotlin.math.sqrt(variance)
+            Triple((middle - 2.0 * deviation).coerceAtLeast(0.0), middle, middle + 2.0 * deviation)
+        }
+    }
+    val visiblePrices = data.flatMap { listOf(it.low, it.high) } +
+        bands.filterNotNull().flatMap { listOf(it.first, it.second, it.third) }
+    val low = visiblePrices.minOrNull() ?: data.minOf { it.low }
+    val high = visiblePrices.maxOrNull() ?: data.maxOf { it.high }
     val range = (high - low).coerceAtLeast(0.000001)
+    val upperColor = Color(0xFF2878D0)
+    val middleColor = Color(0xFFE09A20)
+    val lowerColor = Color(0xFF2878D0)
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("الرسم البياني للشموع اليابانية", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(210.dp))) {
+            Canvas(rememberDoubleTapZoomModifier().then(Modifier.fillMaxWidth().height(230.dp))) {
                 val dx = size.width / data.size
                 val bodyWidth = (dx * 0.62f).coerceAtLeast(2f)
                 fun y(price: Double) = size.height - ((price - low) / range).toFloat() * size.height
@@ -1762,14 +1800,25 @@ private fun PriceTrendChart(data: List<Candle>) {
                     val bodyTop = minOf(y(candle.open), y(candle.close))
                     val bodyBottom = maxOf(y(candle.open), y(candle.close))
                     val bodyHeight = (bodyBottom - bodyTop).coerceAtLeast(2f)
-                    drawRect(
-                        candleColor,
-                        topLeft = Offset(x - bodyWidth / 2f, bodyTop),
-                        size = androidx.compose.ui.geometry.Size(bodyWidth, bodyHeight)
-                    )
+                    drawRect(candleColor, topLeft = Offset(x - bodyWidth / 2f, bodyTop),
+                        size = androidx.compose.ui.geometry.Size(bodyWidth, bodyHeight))
+                }
+                for (i in 1 until bands.size) {
+                    val previous = bands[i - 1] ?: continue
+                    val current = bands[i] ?: continue
+                    val x1 = (i - 0.5f) * dx
+                    val x2 = (i + 0.5f) * dx
+                    drawLine(upperColor, Offset(x1, y(previous.third)), Offset(x2, y(current.third)), strokeWidth = 1.8f)
+                    drawLine(middleColor, Offset(x1, y(previous.second)), Offset(x2, y(current.second)), strokeWidth = 1.8f)
+                    drawLine(lowerColor, Offset(x1, y(previous.first)), Offset(x2, y(current.first)), strokeWidth = 1.8f)
                 }
             }
-            Text("سعر الإغلاق في آخر جلسة: " + String.format(Locale.US, "%.2f", data.last().close), color = Muted, fontSize = 10.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("العلوي والسفلي", color = upperColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("الوسط SMA 20", color = middleColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("البولينجر: 20 جلسة ±2 انحراف معياري | سعر الإغلاق في آخر جلسة: " +
+                String.format(Locale.US, "%.2f", data.last().close), color = Muted, fontSize = 10.sp)
         }
     }
 }
