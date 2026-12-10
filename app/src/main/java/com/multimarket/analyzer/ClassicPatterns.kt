@@ -492,10 +492,65 @@ object ClassicPatternScanner {
             } else if (lowerPivotFlat && descendingUpperBoundary && enoughSwings) {
                 out += candidate("المثلث الهابط", "هابط", floor, floor - range, ceiling + range, last,
                     "يظهر دعم أفقي تقريبًا، بينما تنخفض كل قمة عن القمة السابقة؛ ما يعني أن ضغط البيع يزداد. يتأكد النموذج بإغلاق أسفل الدعم.")
-            } else if (pivotSlopesAvailable && upperPivotSlope < 0.0 && lowerPivotSlope > 0.0 && contracting) {
-                out += candidate("المثلث المتماثل", "محايد", (ceiling + floor) / 2.0,
-                    ceiling + range, floor - range, last,
-                    "يتقارب خطا النموذج: الحد العلوي يهبط والسفلي يصعد. لا يمكن تحديد الاتجاه مسبقًا؛ وينتظر تأكيده باختراق أحد الحدين.")
+            } else if (pivotSlopesAvailable && upperPivotSlope < 0.0 && lowerPivotSlope > 0.0 &&
+                contracting && pivotHighs.size >= 2 && pivotLows.size >= 2 &&
+                pivotHighs.last().first - pivotHighs.first().first >= 8 &&
+                pivotLows.last().first - pivotLows.first().first >= 8) {
+                // Validate a true symmetrical triangle from pivot-derived boundaries,
+                // not merely shrinking half-window extremes.
+                val firstHighPivot = pivotHighs.first()
+                val lastHighPivot = pivotHighs.last()
+                val firstLowPivot = pivotLows.first()
+                val lastLowPivot = pivotLows.last()
+                val highStartIndex = firstHighPivot.first
+                val lowStartIndex = firstLowPivot.first
+                val commonStart = maxOf(highStartIndex, lowStartIndex)
+                val commonEnd = maxOf(lastHighPivot.first, lastLowPivot.first)
+                val upperStartPrice = data[highStartIndex].high
+                val lowerStartPrice = data[lowStartIndex].low
+                val upperIntercept = upperStartPrice - upperPivotSlope * highStartIndex
+                val lowerIntercept = lowerStartPrice - lowerPivotSlope * lowStartIndex
+                val widthAtStart = (upperPivotSlope * commonStart + upperIntercept) -
+                    (lowerPivotSlope * commonStart + lowerIntercept)
+                val widthAtEnd = (upperPivotSlope * commonEnd + upperIntercept) -
+                    (lowerPivotSlope * commonEnd + lowerIntercept)
+                val intersectionDenominator = upperPivotSlope - lowerPivotSlope
+                val apexIndex = if (abs(intersectionDenominator) > 0.0000001)
+                    (lowerIntercept - upperIntercept) / intersectionDenominator else Double.NaN
+                val upperTouches = pivotHighs.count { pivot ->
+                    val linePrice = upperPivotSlope * pivot.first + upperIntercept
+                    linePrice > 0.0 && abs(data[pivot.first].high - linePrice) / linePrice <= 0.035
+                }
+                val lowerTouches = pivotLows.count { pivot ->
+                    val linePrice = lowerPivotSlope * pivot.first + lowerIntercept
+                    linePrice > 0.0 && abs(data[pivot.first].low - linePrice) / linePrice <= 0.035
+                }
+                val boundariesConverge = widthAtStart > 0.0 && widthAtEnd > 0.0 &&
+                    widthAtEnd < widthAtStart * 0.80
+                val apexIsForward = apexIndex.isFinite() && apexIndex > commonEnd &&
+                    apexIndex <= data.lastIndex + 35.0
+                val touchesValid = upperTouches >= 2 && lowerTouches >= 2
+                if (boundariesConverge && apexIsForward && touchesValid) {
+                    val upperNow = upperPivotSlope * data.lastIndex + upperIntercept
+                    val lowerNow = lowerPivotSlope * data.lastIndex + lowerIntercept
+                    val validCurrentChannel = upperNow > lowerNow && lowerNow > 0.0
+                    if (validCurrentChannel) {
+                        out += candidate("المثلث المتماثل", "محايد", (upperNow + lowerNow) / 2.0,
+                            upperNow, lowerNow, last,
+                            "تكوّن المثلث من قمم هابطة وقيعان صاعدة تلامس حدّين متقاربين. نقطة الالتقاء مستقبلية، ويظل النموذج محايدًا حتى إغلاق مؤكد خارج أحد الحدين.")
+                            .copy(
+                                chartPoints = (pivotHighs + pivotLows).sortedBy { it.first }.mapIndexed { i, p ->
+                                    PatternChartPoint(p.first, if (p.second) data[p.first].high else data[p.first].low, (i + 1).toString())
+                                },
+                                chartLines = listOf(
+                                    PatternChartLine(firstHighPivot.first, upperStartPrice, lastHighPivot.first,
+                                        data[lastHighPivot.first].high, "الحد العلوي الهابط"),
+                                    PatternChartLine(firstLowPivot.first, lowerStartPrice, lastLowPivot.first,
+                                        data[lastLowPivot.first].low, "الحد السفلي الصاعد")
+                                )
+                            )
+                    }
+                }
             } else if (upperPivotFlat && lowerPivotFlat && enoughSwings) {
                 out += candidate("المستطيل (النطاق)", "محايد", ceiling, ceiling + range, floor - range, last,
                     "يتحرك السعر بين حد علوي وحد سفلي شبه أفقيين، مع تكرار اختبار كل حد. يظل الاتجاه غير محدد حتى يغلق السعر خارج النطاق.")
