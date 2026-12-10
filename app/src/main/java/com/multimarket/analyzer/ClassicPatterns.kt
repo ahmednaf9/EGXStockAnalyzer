@@ -1,5 +1,7 @@
 package com.multimarket.analyzer
 
+// Build validation marker: symmetrical-triangle detector refinement.
+
 import kotlin.math.abs
 
 data class PatternChartPoint(val index: Int, val price: Double, val label: String)
